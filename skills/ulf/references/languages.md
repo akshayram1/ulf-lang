@@ -2,20 +2,20 @@
 
 ## Types
 
-| Meaning | Python | JavaScript | C | C# |
-|---|---|---|---|---|
-| 8-bit | | | `signed char`, `char`, `unsigned char`, `int8_t`, `uint8_t` | `sbyte`, `byte` |
-| 16-bit | | | `short`, `unsigned short`, `int16_t`, `uint16_t` | `short`, `ushort` |
-| 32-bit | | | `int`, `unsigned`, `int32_t`, `uint32_t` | `int`, `uint` |
-| 64-bit | `int` | `int`, `bigint` | `long`, `long long`, `size_t`, `int64_t`, `uint64_t`, ... | `long`, `ulong`, `nint`, `nuint` |
-| decimal | `float` | `number`, `float` | `float`, `double` | `float`, `double` |
-| true/false | `bool` | `boolean`, `bool` | `bool`, `_Bool` | `bool` |
-| text | `str` | `string` | `const char *` | `string` |
-| one character | | | `char` (a number) | `char` |
-| nothing | `None` | `void` | `void` | `void` |
-| list | `list[int]` | `int[]` | `int xs[]`, `int *xs` | `int[]`, `List<int>` |
-| dictionary | `dict[str, int]` | `Map<string, int>` | | `Dictionary<string, int>` |
-| struct, object | `@dataclass` class | `interface`, `type` | `struct` | `class`, `struct`, `record` |
+| Meaning | Python | JavaScript | C | C# | Java |
+|---|---|---|---|---|---|
+| 8-bit | | | `signed char`, `char`, `unsigned char`, `int8_t`, `uint8_t` | `sbyte`, `byte` | `byte` |
+| 16-bit | | | `short`, `unsigned short`, `int16_t`, `uint16_t` | `short`, `ushort` | `short` |
+| 32-bit | | | `int`, `unsigned`, `int32_t`, `uint32_t` | `int`, `uint` | `int` |
+| 64-bit | `int` | `int`, `bigint` | `long`, `long long`, `size_t`, `int64_t`, `uint64_t`, ... | `long`, `ulong`, `nint`, `nuint` | `long` |
+| decimal | `float` | `number`, `float` | `float`, `double` | `float`, `double` | `float`, `double` |
+| true/false | `bool` | `boolean`, `bool` | `bool`, `_Bool` | `bool` | `boolean` |
+| text | `str` | `string` | `const char *` | `string` | `String` |
+| one character | | | `char` (a number) | `char` | `char` |
+| nothing | `None` | `void` | `void` | `void` | `void` |
+| list | `list[int]` | `int[]` | `int xs[]`, `int *xs` | `int[]`, `List<int>` | `int[]`, `List<Integer>` |
+| dictionary | `dict[str, int]` | `Map<string, int>` | | `Dictionary<string, int>` | `Map<String, Integer>` |
+| struct, object | `@dataclass` class | `interface`, `type` | `struct` | `class`, `struct`, `record` | `record`, `class` |
 
 Lists, dictionaries and structs can hold each other, like `dict[str, list[Point]]`. Not there yet: `complex`, `bytes`, `decimal`, `long double`, `symbol`, `object`, sets, tuples.
 
@@ -25,7 +25,7 @@ Lists, dictionaries and structs can hold each other, like `dict[str, list[Point]
 |---|---|
 | Python, JS `int` and `bigint` | the program stops (real Python grows; real JS loses digits) |
 | C signed | the program stops (in real C, anything can happen) |
-| C unsigned, all C# | wraps around, like the real language |
+| C unsigned, all C#, all Java | wraps around, like the real language (Java `Math.addExact`, `multiplyExact`, `toIntExact` stop) |
 
 ## Works everywhere
 
@@ -54,6 +54,34 @@ No pointer arithmetic, no pointers inside structs except `const char *`, no `mal
 Loose main code plus `static` functions, `var`, `const`, `foreach`, `do`, arrays, `List<T>` with `Add` and `Count`, `Length`, casts,
 `Console.WriteLine` and `Write` with one value, `$"{x}"` without format options, `ToString()`, `int.MaxValue`,
 `Math.Sqrt/Floor/Ceiling/Truncate/Abs/Min/Max/PI`. No `=>` functions, no `switch`, no `decimal`.
+
+## Java
+
+- Write a normal file: `import` lines, `public class Main` with static functions, `static final` constants, records and classes inside it, and `public static void main(String[] args)`.
+  Loose functions with `void main()` work too. `import` and `package` lines are read over.
+- Works: `if`, `for`, `for (T x : xs)`, `while`, `do`, `switch` (with `->`, `yield`, or `break`), `?:`, `var`, `final`, text blocks, casts, `>>>`, `assert`.
+- `System.out.print / println / printf`, `System.err`, `String.format` and `.formatted`: `%d %s %f %.2f %c %b %x %n %%`, with a width, `-`, `0`, `,` and `+`.
+- `String`: `length charAt substring indexOf contains startsWith endsWith equals equalsIgnoreCase compareTo isEmpty isBlank trim strip toUpperCase toLowerCase replace repeat split toCharArray`,
+  `String.valueOf`, `String.join`. `split` takes plain text or `"\\s+"`. Compare the answer of `compareTo` with 0. Case changes work for A to Z.
+- `StringBuilder` as a local variable: `append`, `reverse`, `insert(0, x)`, `setLength`, `length`, `toString`.
+- `List` and `ArrayList`: `add(x) set get size contains isEmpty`. Not: `remove`, `sort`, `add(i, x)`. `Map`, `HashMap`, `LinkedHashMap`: `put get getOrDefault containsKey remove putIfAbsent merge(k, n, Integer::sum) clear size isEmpty`,
+  and loops over `entrySet()`, `keySet()`, `values()`.
+- `Math`: `abs min max sqrt floor ceil round floorDiv floorMod addExact subtractExact multiplyExact toIntExact PI`. `Integer.parseInt`, `Long.parseLong`, `Double.parseDouble`, `Integer.MAX_VALUE`, `Character.isDigit` and similar.
+- Input: one `Scanner(System.in)` (`hasNextLine`, `nextLine`) or one `BufferedReader` (`readLine`), made at the start of `main`.
+- Files: `Files.readString readAllLines writeString exists delete deleteIfExists` with `Path.of(text)`.
+- Records print as `P[x=1, y=2.0]`. A class needs its own `toString()` to be printed. A type can have static functions and constants.
+
+ulf refuses what compiles in Java but quietly does something else than it seems:
+
+| Refused | Write |
+|---|---|
+| `a == b` for `String`, or for two `Integer` | `a.equals(b)` |
+| going over a `HashMap` or `Map.of` | `LinkedHashMap` |
+| changing or handing on `List.of(...)`, `Arrays.asList(...)` | `new ArrayList<>(List.of(...))` |
+| printing a list, a map or an array | a loop, or `String.join(", ", list)` |
+| `catch (ArithmeticException e)`, `NullPointerException`, `IndexOutOfBoundsException` | check first with `if` |
+
+Not there yet: lambdas, streams, interfaces, inheritance, enums, generics of your own, two functions with one name, `static` variables, labels, `x++` inside an expression, JSON, requests, windows, packages.
 
 ## Dictionaries
 

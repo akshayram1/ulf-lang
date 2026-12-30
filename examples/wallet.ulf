@@ -1,0 +1,31 @@
+use java
+import java.util.*;
+
+public class Main {
+    record Payment(String who, int cents) {}
+
+    // requires: balance >= 0 && cents > 0
+    // ensures: result >= 0 && result <= balance
+    static int pay(int balance, int cents) {
+        return cents <= balance ? balance - cents : balance;
+    }
+
+    public static void main(String[] args) {
+        List<Payment> payments = new ArrayList<>(List.of(new Payment("tea", 250), new Payment("rent", 90000), new Payment("book", 1299)));
+        Map<String, Integer> paid = new LinkedHashMap<>();
+        int balance = 5000;
+        for (Payment p : payments) {
+            int left = p.cents() > 0 ? pay(balance, p.cents()) : balance;
+            if (left < balance) {
+                paid.merge(p.who(), balance - left, Integer::sum);
+            } else {
+                System.out.println("not enough money for " + p.who());
+            }
+            balance = left;
+        }
+        for (Map.Entry<String, Integer> e : paid.entrySet()) {
+            System.out.printf("%-6s%8.2f%n", e.getKey(), e.getValue() / 100.0);
+        }
+        System.out.printf("%-6s%8.2f%n", "left", balance / 100.0);
+    }
+}

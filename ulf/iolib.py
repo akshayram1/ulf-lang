@@ -63,6 +63,12 @@ fn ulf_f_fail(path: str, k: i64, how: i64, u: i64, line: i64) needs { std.sys.St
         let what: str = if k == 1i64 { "ENOENT: no such file or directory" } else { if k == 2i64 { "EACCES: permission denied" } else { if k == 3i64 { "EISDIR: illegal operation on a directory" } else { "ENOTDIR: not a directory" } } }
         ulf_raise(line, K(js.Error), if k == 3i64 && how == 1i64 { "$what, read" } else { "$what, ${if how == 3i64 { "unlink" } else { "open" }} '$path'" }, why)
     }
+    if u == 4i64 {
+        if k == 1i64 { ulf_raise(line, K(java.NoSuchFileException), path, why) }
+        if k == 2i64 { ulf_raise(line, K(java.AccessDeniedException), path, why) }
+        if k == 3i64 && how == 1i64 { ulf_raise(line, K(java.IOException), "Is a directory", why) }
+        ulf_raise(line, K(java.FileSystemException), if k == 3i64 { "$path: Is a directory" } else { "$path: Not a directory" }, why)
+    }
     if path.len() == 0u64 { ulf_raise(line, K(csharp.ArgumentException), "The value cannot be an empty string. (Parameter 'path')", why) }
     if k == 2i64 || k == 3i64 { ulf_raise(line, K(csharp.UnauthorizedAccessException), why, why) }
     if k == 1i64 && how == 1i64 {

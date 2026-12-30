@@ -203,11 +203,33 @@ fn ulf_times(mut v: Vec<u64>, by: u64) {
     }
     if carry > 0u64 { v.push(carry) }
 }
+/// Java writes two digits at least, and for the very smallest numbers the second one is not always 0.
+fn ulf_tiny(d: i64, e: i64) -> str {
+    if d == 5i64 && e == -324i64 { return "4.9E-324" }
+    if d == 1i64 && e == -323i64 { return "9.9E-324" }
+    if d == 5i64 && e == -323i64 { return "4.9E-323" }
+    if d == 6i64 && e == -323i64 { return "5.9E-323" }
+    if d == 7i64 && e == -323i64 { return "6.9E-323" }
+    if d == 8i64 && e == -323i64 { return "7.9E-323" }
+    if d == 9i64 && e == -323i64 { return "8.9E-323" }
+    if d == 1i64 && e == -322i64 { return "9.9E-323" }
+    if d == 1i64 && e == -45i64 { return "1.4E-45" }
+    if d == 3i64 && e == -45i64 { return "2.8E-45" }
+    if d == 4i64 && e == -45i64 { return "4.2E-45" }
+    if d == 6i64 && e == -45i64 { return "5.6E-45" }
+    if d == 8i64 && e == -45i64 { return "8.4E-45" }
+    if d == 1i64 && e == -44i64 { return "9.8E-45" }
+    if d == 3i64 && e == -44i64 { return "2.9E-44" }
+    if d == 4i64 && e == -44i64 { return "4.1E-44" }
+    if d == 1i64 && e == -43i64 { return "9.9E-44" }
+    ""
+}
 /// Rewrites Blood's shortest decimal text the way each language prints it.
-/// mode 0: Python, 1: JS text, 2: JS console.log, 3: C# double, 4: C# float.
+/// mode 0: Python, 1: JS text, 2: JS console.log, 3: C# double, 4: C# float, 5: Java double, 6: Java float (their digits are the same, so both work alike).
 fn ulf_float(raw: str, mode: i64) -> str {
+    let java: bool = mode >= 5i64
     let py: bool = mode == 0i64
-    let cs: bool = mode >= 3i64
+    let cs: bool = mode == 3i64 || mode == 4i64
     if raw.contains("NaN") { return if py { "nan" } else { "NaN" } }
     let neg: bool = raw.starts_with("-")
     let out: str = if neg { "-" } else { "" }
@@ -240,15 +262,19 @@ fn ulf_float(raw: str, mode: i64) -> str {
     let k: u64 = ds.len()
     if k == 0u64 {
         if mode == 1i64 { return "0" }
-        out.push(if py { "0.0" } else { "0" })
+        out.push(if py || java { "0.0" } else { "0" })
         return out
     }
     while k > 1u64 && ds[k - 1u64] == 48u8 { k = k - 1u64 }
     point = if exneg { point - ex } else { point + ex }
     let nd: i64 = k.to_i64()
-    let top: i64 = if py { 16i64 } else { if mode == 3i64 { 17i64 } else { if mode == 4i64 { 9i64 } else { 21i64 } } }
-    let low: i64 = if py || cs { -3i64 } else { -5i64 }
+    let top: i64 = if java { 7i64 } else { if py { 16i64 } else { if mode == 3i64 { 17i64 } else { if mode == 4i64 { 9i64 } else { 21i64 } } } }
+    let low: i64 = if java { -2i64 } else { if py || cs { -3i64 } else { -5i64 } }
     let sci: bool = point < low || point > top
+    if java && nd == 1i64 && point < -41i64 {
+        let odd: str = ulf_tiny((ds[0u64] - 48u8).to_i64(), point - 1i64)
+        if odd.len() > 0u64 { return "$out$odd" }
+    }
     let at: i64 = if sci { 1i64 } else { point }
     let j: i64 = 0i64
     if at <= 0i64 {
@@ -264,12 +290,13 @@ fn ulf_float(raw: str, mode: i64) -> str {
     }
     if sci {
         let e: i64 = point - 1i64
-        out.push(if cs { "E" } else { "e" })
-        out.push(if e < 0i64 { "-" } else { "+" })
+        if java && nd == 1i64 { out.push(".0") }
+        out.push(if cs || java { "E" } else { "e" })
+        out.push(if e < 0i64 { "-" } else { if java { "" } else { "+" } })
         let m: i64 = if e < 0i64 { -e } else { e }
         if (py || cs) && m < 10i64 { out.push("0") }
         out.push("$m")
-    } else { if py && nd <= at { out.push(".0") } }
+    } else { if (py || java) && nd <= at { out.push(".0") } }
     out
 }
 '''
@@ -1028,10 +1055,10 @@ class Emit(Writer):
     def x_show(self, x, a):
         c, ty, m = self.x(a), a.ty, x.mode
         if ty in FLOATS:
-            code = {"python": 0, "js": 1, "jslog": 2, "csharp": 3 if ty == "f64" else 4}[m]
+            code = {"python": 0, "js": 1, "jslog": 2, "csharp": 3 if ty == "f64" else 4, "java": 5 if ty == "f64" else 6}[m]
             return f'ulf_float("${{{c}}}", {code}i64)'
         if ty == "bool":
-            return f"ulf_{'low' if m in ('js', 'jslog') else 'cap'}({c})"
+            return f"ulf_{'low' if m in ('js', 'jslog', 'java') else 'cap'}({c})"
         if ty == "char":
             return f"ulf_char({c})"
         return f'"${{{c}}}n"' if ty == "big" and m == "jslog" else f'"${{{c}}}"'
@@ -1084,7 +1111,9 @@ class Emit(Writer):
             return f"ulf_in_args({x.lang}i64, {x.line}i64)"
         if x.fn == "argcut":
             return f"ulf_in_argcut({', '.join(self.x(a) for a in args)})"
-        first = ["true" if x.lang == 3 else "false"] if x.fn == "line" else [self.x(a) for a in args]
+        if getattr(x, "scan", False):
+            return "ulf_in_scan(mut ulf_in)"
+        first = ["true" if x.lang >= 3 else "false"] if x.fn == "line" else [self.x(a) for a in args]
         return f"ulf_in_{x.fn}({', '.join(first + ['mut ulf_in'])})"
 
     # ---- structs and dictionaries. A place inside a variable is written as that place, so nothing is copied just to look at it.

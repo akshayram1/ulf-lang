@@ -1,7 +1,7 @@
 """Text, the way each language counts and cuts it. Text is stored as UTF-8.
 
-Every function gets the language as its last value: 0 Python, 1 JavaScript, 2 C, 3 C#.
-Python counts whole characters, JavaScript and C# count UTF-16 units (an emoji is 2), and C counts bytes.
+Every function gets the language as its last value: 0 Python, 1 JavaScript, 2 C, 3 C#, 4 Java.
+Python counts whole characters, JavaScript, C# and Java count UTF-16 units (an emoji is 2), and C counts bytes.
 Where a language would give half a character, or something ulf has no value for (undefined, NaN, null), the program stops.
 """
 from .argslib import ARGS_WHY
@@ -25,14 +25,17 @@ TEXT = {
     "ctype": (["i64", "i64"], "i64", "only plain characters work here, and this one can be another"),
     "jssub": (["str", "i64", "i64"], "str", None), "jsat": (["str", "i64"], "str", None), "jschars": (["str"], "list[str]", None),
     "replace1": (["str", "str", "str"], "str", None), "fromunits": (["list[char]"], "str", "these may not be whole characters"),
+    "jpart": (["str", "i64", "i64"], "str", "this part can be outside the text"), "trim": (["str"], "str", None), "jpath": (["str"], "str", None), "jsplit": (["str", "str"], "list[str]", None), "jwords": (["str"], "list[str]", None),
+    "pad": (["str", "i64", "i64"], "str", None), "jfix": (["f64", "i64"], "str", None), "group": (["str"], "str", None), "jround": (["f64"], "i64", None),
 }
 INPUT = {"line": ("str", "there may be no more input"), "ask": ("str", "there may be no more input"), "all": ("str", "the input may not be UTF-8 text"),
          "byte": ("i64", None), "args": ("list[str]", ARGS_WHY), "argcut": ("list[str]", None), "more": ("bool", None), "json": (None, JSON_WHY), "jput": ("str", None), **{k: v[1:] for k, v in (*FILES.items(), *UIS.items())}}
-CODE = {"python": 0, "js": 1, "c": 2, "csharp": 3}
-PLAIN_FAST = {"len", "at", "unit", "cut", "sub", "jssub", "jsat"}  # these remember places in a text that is read in a loop
+CODE = {"python": 0, "js": 1, "c": 2, "csharp": 3, "java": 4}
+PLAIN_FAST = {"len", "at", "unit", "cut", "sub", "jssub", "jsat", "jpart"}  # these remember places in a text that is read in a loop
 
 # What to say when a runtime function stops the program.
-WHY = {"ulf_s_toint": "this text is not a whole number that fits", "ulf_s_tofloat": "this text is not a number", 
+WHY = {"ulf_w_jpart": "this part is outside the text, or cuts a character in two", "ulf_in_scan": "there is no more input, or this line has an unusual line end inside it",
+       "ulf_s_toint": "this text is not a whole number that fits", "ulf_s_tofloat": "this text is not a number", 
        "ulf_byte_of": "this text position is outside the text, or cuts a character in two",
        "ulf_w_at": "this text position is outside the text, or cuts a character in two", "ulf_near": "this text position is outside the text", "ulf_w_unit": "this text position is outside the text",
        "ulf_s_byte": "this text position is outside the text", "ulf_w_sub": "this part is outside the text", "ulf_s_split": "the text to look for is empty",
@@ -44,7 +47,7 @@ WHY = {"ulf_s_toint": "this text is not a whole number that fits", "ulf_s_tofloa
        "ulf_shr": "the shift amount is negative", "ulf_pysqrt": "square root of a negative number", "ulf_pyfmod": "division by zero"}
 
 BLOOD_TEXT = r'''
-fn ulf_wide(u: i64) -> bool { u == 1i64 || u == 3i64 }
+fn ulf_wide(u: i64) -> bool { u == 1i64 || u >= 3i64 }
 fn ulf_size(b: u8) -> u64 { if b < 128u8 { 1u64 } else { if b < 224u8 { 2u64 } else { if b < 240u8 { 3u64 } else { 4u64 } } } }
 fn ulf_part(s: str, a: u64, b: u64) -> str { s[a..b].clone() }
 fn ulf_s_len(s: str, u: i64) -> i64 {
@@ -212,6 +215,153 @@ fn ulf_s_replace1(s: str, t: str, r: str, u: i64) -> str {
     if at < 0i64 { return s.clone() }
     "${ulf_part(s, 0u64, at.to_u64())}$r${ulf_part(s, at.to_u64() + t.len(), s.len())}"
 }
+/// Java's substring(a, b)
+fn ulf_w_jpart(s: str, a: i64, b: i64, u: i64, mut w: UlfPos) -> str {
+    let n: i64 = w.n
+    let k: i64 = if b == 9223372036854775807i64 { n } else { b }
+    assert a >= 0i64 && a <= k && k <= n
+    let x: u64 = ulf_byte_of(s, a, u, mut w)
+    ulf_part(s, x, ulf_byte_of(s, k, u, mut w))
+}
+fn ulf_s_jpart(s: str, a: i64, b: i64, u: i64) -> str { let w: UlfPos = ulf_pos(s, u)
+    ulf_w_jpart(s, a, b, u, mut w) }
+/// Java's trim: everything up to the plain space goes.
+fn ulf_s_trim(s: str, u: i64) -> str {
+    let a: u64 = 0u64
+    let b: u64 = s.len()
+    while a < b && s.byte(a) <= 32u8 { a = a + 1u64 }
+    while b > a && s.byte(b - 1u64) <= 32u8 { b = b - 1u64 }
+    ulf_part(s, a, b)
+}
+/// Path.of: one / where there were more, and none at the end.
+fn ulf_s_jpath(s: str, u: i64) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < s.len() {
+        let a: u64 = i
+        while i < s.len() && s.byte(i) != 47u8 { i = i + 1u64 }
+        out.push(ulf_part(s, a, i))
+        while i < s.len() && s.byte(i) == 47u8 { i = i + 1u64 }
+        if i > a && s.byte(i - 1u64) == 47u8 && (i < s.len() || out.len() == 0u64) { out.push("/") }
+    }
+    out
+}
+/// The text Java's parseDouble reads: without spaces around it, and without the f or d behind it.
+fn ulf_java_number(text: str) -> str {
+    let s: str = ulf_s_trim(text, 4i64)
+    if s.len() < 2u64 { return s }
+    let c: u8 = s.byte(s.len() - 1u64) | 32u8
+    if (c == 102u8 || c == 100u8) && (ulf_digit(s.byte(s.len() - 2u64)) || s.byte(s.len() - 2u64) == 46u8) { ulf_part(s, 0u64, s.len() - 1u64) } else { s }
+}
+/// Java drops the empty texts at the end. A text without the separator stays whole, also an empty one.
+fn ulf_s_jsplit(s: str, t: str, u: i64) -> Vec<str> { ulf_j_tail(ulf_s_split(s, t, u)) }
+fn ulf_j_tail(all: Vec<str>) -> Vec<str> {
+    let n: u64 = all.len()
+    if n > 1u64 { while n > 0u64 && all[n - 1u64].len() == 0u64 { n = n - 1u64 } }
+    let out: Vec<str> = []
+    let i: u64 = 0u64
+    while i < n { out.push(all[i].clone())
+        i = i + 1u64 }
+    out
+}
+/// split("\\s+"): a gap at the start gives an empty text first.
+fn ulf_s_jwords(s: str, u: i64) -> Vec<str> {
+    let out: Vec<str> = []
+    let a: u64 = 0u64
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if b == 32u8 || (b >= 9u8 && b <= 13u8) {
+            out.push(ulf_part(s, a, i))
+            while i < s.len() && (s.byte(i) == 32u8 || (s.byte(i) >= 9u8 && s.byte(i) <= 13u8)) { i = i + 1u64 }
+            a = i
+        } else { i = i + 1u64 }
+    }
+    out.push(ulf_part(s, a, s.len()))
+    ulf_j_tail(out)
+}
+/// A width in a format. how: 0 spaces in front, 1 spaces behind, 2 zeros behind the sign.
+fn ulf_s_pad(s: str, n: i64, how: i64, u: i64) -> str {
+    let gap: i64 = n - ulf_s_len(s, u)
+    if gap <= 0i64 { return s.clone() }
+    let fill: str = ulf_s_times(if how == 2i64 { "0" } else { " " }, gap, u)
+    if how == 1i64 { return "$s$fill" }
+    if how == 2i64 && s.len() > 0u64 && (s.byte(0u64) == 45u8 || s.byte(0u64) == 43u8) { return "${ulf_part(s, 0u64, 1u64)}$fill${ulf_part(s, 1u64, s.len())}" }
+    "$fill$s"
+}
+/// 1234567.5 as 1,234,567.5
+fn ulf_s_group(s: str, u: i64) -> str {
+    let from: u64 = if s.len() > 0u64 && !ulf_digit(s.byte(0u64)) { 1u64 } else { 0u64 }
+    let end: u64 = from
+    while end < s.len() && ulf_digit(s.byte(end)) { end = end + 1u64 }
+    let out: str = ulf_part(s, 0u64, from)
+    let i: u64 = from
+    while i < end {
+        if i > from && (end - i) % 3u64 == 0u64 { out.push(",") }
+        out.push(ulf_part(s, i, i + 1u64))
+        i = i + 1u64
+    }
+    out.push(ulf_part(s, end, s.len()))
+    out
+}
+/// Java's %.Nf: the shortest decimal digits of the number, rounded half up.
+fn ulf_s_jfix(x: f64, places: i64, u: i64) -> str {
+    if x != x { return "NaN" }
+    let raw: str = "$x"
+    let out: str = if raw.starts_with("-") { "-" } else { "" }
+    if raw.contains("inf") { out.push("Infinity")
+        return out }
+    let ds: Vec<u8> = []
+    let point: i64 = 0i64
+    let ex: i64 = 0i64
+    let part: i64 = 0i64
+    let exneg: bool = false
+    let i: u64 = 0u64
+    while i < raw.len() {
+        let c: u8 = raw.byte(i)
+        i = i + 1u64
+        if c == 46u8 { part = 1i64 }
+        if c == 101u8 { part = 2i64 }
+        if c == 45u8 && part == 2i64 { exneg = true }
+        if ulf_digit(c) {
+            if part == 2i64 { ex = ex * 10i64 + (c - 48u8).to_i64() } else {
+                ds.push(c - 48u8)
+                if part == 0i64 { point = point + 1i64 }
+            }
+        }
+    }
+    point = if exneg { point - ex } else { point + ex }
+    if point < 1i64 {
+        let more: Vec<u8> = []
+        while point < 1i64 { more.push(0u8)
+            point = point + 1i64 }
+        for d in ds { more.push(d) }
+        ds = more
+    }
+    let keep: i64 = point + places
+    while ds.len().to_i64() < keep + 1i64 { ds.push(0u8) }
+    let up: bool = ds[keep.to_u64()] >= 5u8
+    let k: u64 = keep.to_u64()
+    while up && k > 0u64 {
+        k = k - 1u64
+        if ds[k] == 9u8 { ds[k] = 0u8 } else { ds[k] = ds[k] + 1u8
+            up = false }
+    }
+    if up { out.push("1") }
+    let j: i64 = 0i64
+    while j < point - 1i64 && !up && ds[j.to_u64()] == 0u8 { j = j + 1i64 }
+    while j < keep {
+        if j == point { out.push(".") }
+        out.push("${ds[j.to_u64()].to_i64()}")
+        j = j + 1i64
+    }
+    out
+}
+fn ulf_s_jround(x: f64, u: i64) -> i64 {
+    if x != x { return 0i64 }
+    let r: f64 = std.f64.floor(x)
+    (if x - r >= 0.5f64 { r + 1.0f64 } else { r }).to_i64()
+}
 fn ulf_w_jssub(s: str, a: i64, b: i64, u: i64, mut w: UlfPos) -> str {
     let x: i64 = if a < 0i64 { 0i64 } else { a }
     let y: i64 = if b < 0i64 { 0i64 } else { b }
@@ -254,8 +404,9 @@ fn ulf_s_jssub(s: str, a: i64, b: i64, u: i64) -> str { let w: UlfPos = ulf_pos(
 fn ulf_s_jsat(s: str, a: i64, u: i64) -> str { let w: UlfPos = ulf_pos(s, u)
     ulf_w_jsat(s, a, u, mut w) }
 fn ulf_space(c: u32, u: i64) -> bool {
-    if c <= 32u32 { return c == 32u32 || (c >= 9u32 && c <= 13u32) || (u == 0i64 && c >= 28u32) }
+    if c <= 32u32 { return c == 32u32 || (c >= 9u32 && c <= 13u32) || ((u == 0i64 || u == 4i64) && c >= 28u32) }
     if u == 9i64 { return false }
+    if u == 4i64 && (c == 160u32 || c == 8199u32 || c == 8239u32) { return false }
     if c == 133u32 { return u == 0i64 || u == 3i64 }
     if c == 65279u32 { return u == 1i64 }
     c == 160u32 || c == 5760u32 || (c >= 8192u32 && c <= 8202u32) || c == 8232u32 || c == 8233u32 || c == 8239u32 || c == 8287u32 || c == 12288u32
@@ -359,7 +510,7 @@ fn ulf_repr(s: str) -> str {
 fn ulf_digit(b: u8) -> bool { b >= 48u8 && b <= 57u8 }
 /// Python int(), JavaScript parseInt(), C atoi() and C# Parse(). They differ in what may stand around the digits.
 fn ulf_s_toint(text: str, u: i64) -> i64 {
-    let s: str = if u == 3i64 { ulf_s_strip(text, 9i64) } else { ulf_s_strip(text, u) }
+    let s: str = if u == 4i64 { text.clone() } else { if u == 3i64 { ulf_s_strip(text, 9i64) } else { ulf_s_strip(text, u) } }
     let i: u64 = 0u64
     let neg: bool = false
     if s.len() > 0u64 && (s.byte(0u64) == 45u8 || s.byte(0u64) == 43u8) {
@@ -386,7 +537,7 @@ fn ulf_s_toint(text: str, u: i64) -> i64 {
     if neg { v } else { -v }
 }
 fn ulf_s_tofloat(text: str, u: i64) -> f64 {
-    let s: str = ulf_s_strip(text, u)
+    let s: str = if u == 4i64 { ulf_java_number(text) } else { ulf_s_strip(text, u) }
     if u == 1i64 && s.len() == 0u64 { return 0.0f64 }
     let i: u64 = 0u64
     let neg: bool = false
@@ -404,7 +555,8 @@ fn ulf_s_tofloat(text: str, u: i64) -> f64 {
         let plain: bool = rest.len() == 3u64 || rest.len() == 8u64
         if plain && !ulf_digit(rest.byte(0u64)) && rest.byte(0u64) != 46u8 {
             let low: str = ulf_case(rest, 65u8, true)
-            if (low == "inf" && u != 3i64) || low == "infinity" { return sign * (1.0f64 / ulf_zero()) }
+            if (low == "inf" && u < 3i64) || low == "infinity" { return sign * (1.0f64 / ulf_zero()) }
+            assert u != 4i64 || rest == "Infinity" || rest == "NaN"
             if low == "nan" { return ulf_zero() / ulf_zero() }
         }
     }
@@ -494,13 +646,13 @@ fn ulf_s_isspace(s: str, u: i64) -> bool {
 }
 /// C's isdigit, isalpha, isspace, toupper and tolower, for numbers from -1 to 255.
 fn ulf_s_ctype(c: i64, what: i64, u: i64) -> i64 {
-    assert u != 3i64 || (c >= 0i64 && c < 128i64)
+    assert u < 3i64 || (c >= 0i64 && c < 128i64)
     let up: bool = c >= 65i64 && c <= 90i64
     let low: bool = c >= 97i64 && c <= 122i64
     let digit: bool = c >= 48i64 && c <= 57i64
     if what == 3i64 { return if low { c - 32i64 } else { c } }
     if what == 4i64 { return if up { c + 32i64 } else { c } }
-    let yes: bool = if what == 0i64 { digit } else { if what == 1i64 { up || low } else { if what == 5i64 { up || low || digit } else { c == 32i64 || (c >= 9i64 && c <= 13i64) } } }
+    let yes: bool = if what == 0i64 { digit } else { if what == 1i64 { up || low } else { if what == 5i64 { up || low || digit } else { c == 32i64 || (c >= 9i64 && c <= 13i64) || (u == 4i64 && c >= 28i64 && c <= 31i64) } } }
     if yes { 1i64 } else { 0i64 }
 }
 fn ulf_fill_str(x: str, n: i64, clip: bool) -> Vec<str> {
@@ -549,6 +701,12 @@ fn ulf_in_line(cs: bool, mut f: UlfIn) -> str needs { std.sys.Stdio } {
     }
     if cs && b == 13i64 && ulf_in_peek(mut f) == 10i64 { f.at = f.at + 1u64 }
     ulf_utf8(move out)
+}
+/// Java's Scanner also ends a line at three rare characters. ulf stops there.
+fn ulf_in_scan(mut f: UlfIn) -> str needs { std.sys.Stdio } {
+    let s: str = ulf_in_line(true, mut f)
+    assert !(s.contains("\u{85}") || s.contains("\u{2028}") || s.contains("\u{2029}"))
+    s
 }
 fn ulf_utf8(move v: Vec<u8>) -> str {
     let good: bool = true

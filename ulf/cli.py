@@ -22,7 +22,7 @@ from .uilib import UI_ONLY, sources
 # The compiler itself is imported only when something must be compiled, so cached runs start faster.
 
 HOME = os.environ.get("ULF_HOME") or os.path.expanduser("~/.ulf")
-HELP = """Write Python, JavaScript, C or C# in a .ulf file. Get one fast native program.
+HELP = """Write Python, JavaScript, C, C# or Java in a .ulf file. Get one fast native program.
 
   ulf new app.ulf [language]  start a file
   ulf run app.ulf             build and run   (ulf run app.ulf -- a b gives the program two arguments)
@@ -34,7 +34,7 @@ HELP = """Write Python, JavaScript, C or C# in a .ulf file. Get one fast native 
   ulf receipt app app.ulf     check a program and its source against its proof receipt
   ulf emit app.ulf            show the generated Blood code
   ulf test app.ulf            run the tests in a file: functions called test_..., also with random inputs
-  ulf compare app.ulf         compare with real Python, Node, clang or .NET (only for ulf developers)
+  ulf compare app.ulf         compare with real Python, Node, clang, .NET or Java (only for ulf developers)
   ulf model app.ulf           try every order of steps of a state machine, and show the shortest way to a broken rule
   ulf doctor                  what is installed, and what is missing
   ulf add numpy               get a package from pip for this project; npm:semver gets one from npm
@@ -681,14 +681,48 @@ def cmd_emit(a):
     return 0
 
 
+def java_home():
+    """The folder with javac and java, or None. macOS has a 'java' that only says that there is no Java, so it is tried out."""
+    spots = [os.path.join(os.environ["JAVA_HOME"], "bin")] if os.environ.get("JAVA_HOME") else []
+    for root in ("/opt/homebrew/opt", "/usr/local/opt"):
+        spots += sorted((os.path.join(root, n, "bin") for n in (os.listdir(root) if os.path.isdir(root) else ()) if n.startswith("openjdk")), reverse=True)
+    spots += [os.path.dirname(shutil.which("javac"))] if shutil.which("javac") else []
+    for s in spots:
+        try:
+            if all(subprocess.run([os.path.join(s, n), "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 for n in ("javac", "java")):
+                return s
+        except OSError:
+            continue
+    return None
+
+
+def java_program(code, d):
+    """Compiles Java code, and returns the command that runs it. Functions outside a class get one, which Java 21 itself needs."""
+    from .java_front import JavaFront
+    home = java_home()
+    if not home:
+        raise UlfError("this comparison needs a Java JDK (javac), which is not installed (programs themselves do not need it)", 0, "setup")
+    line = r"(?m)^[ \t]*import(?:[ \t]+static)?[ \t]+[\w.]+(?:\.\*)?[ \t]*;"
+    uses = "".join(x.strip() + "\n" for x in dict.fromkeys(m.group() for m in re.finditer(line, code)))
+    uses += "" if "import" in uses else "import java.util.*;\nimport java.nio.file.*;\nimport java.io.*;\n"
+    main, body = JavaFront().parts(re.sub(line, "", code))
+    p = os.path.join(d, "UlfMain.java")
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(uses + body)
+    r = subprocess.run([os.path.join(home, "javac"), "-nowarn", "-encoding", "UTF-8", "-d", d, p], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode:
+        raise UlfError("real Java does not accept this program:\n" + r.stdout.replace(p, "Java"), 0, "setup")
+    return [os.path.join(home, "java"), "-ea", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", d, main]
+
+
 def original(src, d, given=None, packs=None, args=()):
-    """What real Python, Node, clang or .NET prints. packs: the folder where the packages of this program are."""
+    """What real Python, Node, clang, .NET or Java prints. packs: the folder where the packages of this program are."""
     from .front import pieces, split
     files = [(name, split(text)) for name, _, text in pieces(src) if text.strip()]
     if any(len(parts) != 1 or parts[0][0] != files[0][1][0][0] for _, parts in files):
         raise UlfError("compare needs files with one language, because no other tool can run a mixed program")
     lang, code, _ = files[0][1][0]
-    ext = {"python": ".py", "js": ".ts", "c": ".ulf", "csharp": ".cs"}[lang]
+    ext = {"python": ".py", "js": ".ts", "c": ".ulf", "csharp": ".cs", "java": ".java"}[lang]
     real = lambda text: re.sub(r"(from\s*[\"']\.[^\"']*?)(?:\.ulf|\.js|\.ts)?([\"'])", r"\1.ts\2", text) if lang == "js" else \
         re.sub(r"(#\s*include\s*\"[^\"\n]*?)(?:\.ulf|\.h|\.c)?\"", r'\1.ulf"', text) if lang == "c" else text
     if lang == "python" and sys.version_info < (3, 10):  # older versions of Python know 'str | None' only this way
@@ -697,6 +731,8 @@ def original(src, d, given=None, packs=None, args=()):
         real = lambda text: (lambda t: t.replace("import urllib.request\n", "import urllib.request, socket; TimeoutError = socket.timeout\n", 1))(old(text))
     code = real(code)
     for name, parts in files[1:]:
+        if lang == "java":
+            continue
         if lang == "csharp":  # .NET compiles all files together; as one file, its 'using' lines must come first
             uses = lambda text: "".join(x + "\n" for x in dict.fromkeys(re.findall(r"^using [\w.]+;", text, re.M)))
             both = code + parts[0][1]
@@ -706,6 +742,10 @@ def original(src, d, given=None, packs=None, args=()):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
             f.write(("#pragma once\n" if lang == "c" else "") + real(parts[0][1]))
+    if lang == "java":
+        cmd, given_env = java_program("\n".join([code] + [parts[0][1] for _, parts in files[1:]]), d), dict(os.environ, LANG="en_US.UTF-8")
+        r = subprocess.run(cmd + list(args), input=given, stdout=subprocess.PIPE, env=given_env)
+        return r.returncode, r.stdout
     p = os.path.join(d, "ulf_main." + {"python": "py", "js": "ts", "c": "c", "csharp": "cs"}[lang])
     if lang == "csharp":
         code = "#:property PublishAot=false\n#pragma warning disable\n" + code  # .NET prints warnings into the program's output
@@ -790,6 +830,8 @@ STARTERS = {
     "csharp": 'use csharp\nusing System;\n\nConsole.WriteLine($"2 + 3 = {Add(2, 3)}");\n\n'
               '// requires: a >= 0 && a <= 1000 && b >= 0 && b <= 1000\n// ensures: result >= a && result >= b\n'
               'static int Add(int a, int b) {\n    return a + b;\n}\n',
+    "java": 'use java\n\npublic class Main {\n    // requires: a >= 0 && a <= 1000 && b >= 0 && b <= 1000\n    // ensures: result >= a && result >= b\n'
+            '    static int add(int a, int b) {\n        return a + b;\n    }\n\n    public static void main(String[] args) {\n        System.out.println("2 + 3 = " + add(2, 3));\n    }\n}\n',
 }
 
 
@@ -797,7 +839,7 @@ def cmd_new(a):
     from .front import NAMES
     lang = NAMES.get(a.language.lower())
     if not lang:
-        raise UlfError(f"unknown language '{a.language}' (use python, js, c or csharp)")
+        raise UlfError(f"unknown language '{a.language}' (use python, js, c, csharp or java)")
     try:
         with open(a.file, "x", encoding="utf-8") as f:
             f.write(STARTERS[lang])

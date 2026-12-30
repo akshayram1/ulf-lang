@@ -10,12 +10,12 @@ of ulf 0.1.0 on an Apple Silicon Mac, 29 December 2026.
 
 ## 1. What ulf is
 
-You write Python, JavaScript, C or C# in a `.ulf` file, or let an AI write it. You add rules as comments. ulf then:
+You write Python, JavaScript, C, C# or Java in a `.ulf` file, or let an AI write it. You add rules as comments. ulf then:
 
 1. **proves** each rule for every allowed input, **shows an input that breaks it**, or says **"not proved"**
 2. turns the code into one native program
 
-![How ulf works: four languages become one typed core, which is proved and built](diagrams/architecture.png)
+![How ulf works: five languages become one typed core, which is proved and built](diagrams/architecture.png)
 
 **Good for today:** calculations, list work, and checking an important function such as a discount or a limit.
 **Not for:** production apps, websites or databases. ulf is an early version.
@@ -41,7 +41,7 @@ ulf 0.1.0  (Python 3.9.6, Darwin arm64)
   ok       z3 (proves rules)
 ```
 
-You do not need Node or .NET, not even to write JavaScript or C#.
+You do not need Node, .NET or a JDK, not even to write JavaScript, C# or Java.
 To try ulf without installing it, write `bin/ulf` instead of `ulf`, from the ulf folder. Blood and Z3 must already be on the computer.
 
 ## 3. Your first program
@@ -68,7 +68,7 @@ ulf run add.ulf
 8
 ```
 
-`use python` says which language follows. The others are `use js`, `use c` and `use csharp`.
+`use python` says which language follows. The others are `use js`, `use c`, `use csharp` and `use java`.
 To get a starter file, run `ulf new hello.ulf csharp`.
 
 ### Input from the command line
@@ -85,6 +85,7 @@ ulf run app.ulf -- a.txt -v     # everything behind -- goes to the program
 | JavaScript | `process.argv.slice(2)`, `process.argv[2] ?? "none"` | `process.exit(n)` |
 | C | `int main(int argc, char **argv)` | `exit(n)` |
 | C# | `args` in top-level code | `Environment.Exit(n)` |
+| Java | `args` in `main` | `System.exit(n)` |
 
 Check the length first: after `if len(sys.argv) < 2: sys.exit("usage: ...")`, ulf knows that `sys.argv[1]` is there. Rules cannot be about the arguments,
 so give the values to a function and write the rules there. Arguments cannot be changed; take a copy. An argument that is not UTF-8 stops the program.
@@ -182,7 +183,7 @@ def test_one_more(n: int):
 `ulf test app.ulf` runs every test in the file, but not the main code. A test with parameters runs with about 200 inputs that its `requires` allows: the edges first
 (0, 1, -1, the limits, empty text), then random ones. When one fails, ulf looks for a simpler input that fails too, and prints it: `FAIL     test_vault  n = 81`.
 
-- C needs `#include <assert.h>`, C# uses `Debug.Assert` with `using System.Diagnostics;`, JavaScript `import assert from "node:assert"`.
+- Java has `assert c : "text";`, and ulf always checks it. C needs `#include <assert.h>`, C# uses `Debug.Assert` with `using System.Diagnostics;`, JavaScript `import assert from "node:assert"`.
 - `--runs N` tries more inputs, `--seed N` repeats an earlier run, `--seconds N` is the time limit for one input, `--json` is for AI tools.
 - The exit code is 1 when a test failed or could not run. ulf makes numbers, true/false, text, and lists of these; a test with other parameters is "not run".
 - `ulf check` also tries to **prove** every `assert`, for all inputs, and shows an example when one can fail.
@@ -315,7 +316,10 @@ bill_bug.ulf:26: error: this call can break a 'requires' of 'discount'  Example:
 ```
 
 Whole numbers are checked when they cross between languages: the program stops if one does not fit. Lists need the same item size on both sides:
-Python `list[int]` and JavaScript `int[]` match C `long *` and C# `long[]`.
+Python `list[int]` and JavaScript `int[]` match C `long *`, C# `long[]` and Java `long[]`.
+
+A Java section can hold a normal file with `public class Main`: its static functions are then known to the other languages by their plain names.
+[examples/wallet.ulf](../examples/wallet.ulf) is a complete Java program with a proved rule.
 
 ## 7. Debug
 
@@ -458,9 +462,11 @@ except ConfigError as e:
 ```
 
 JavaScript has `try / catch / finally`, `throw new Error("...")` and `class NotFound extends Error {}`. C# has `try / catch (IOException e) / finally`, `throw` and `class NotFound : Exception`.
+Java has `try / catch (IOException e) / finally`, `throw` and `class NotFound extends RuntimeException { NotFound(String m) { super(m); } }`.
 C has no errors, so there a file still gives `NULL`. An error can go from a function in one language to a `try` in another.
 
-A type says when a value can be empty: `str | None` or `Optional[str]`, `string | null` or `name?: string`, `string?` or `int?`. Behind a check like `if x is not None`, ulf treats it as a normal value.
+A type says when a value can be empty: `str | None` or `Optional[str]`, `string | null` or `name?: string`, `string?` or `int?`. Java does not say it in the type of a `String` or an object: ulf sees that a
+name is compared with `null`, or gets `null`, and treats it as one that can be empty. `Integer` and the like always can. Behind a check like `if x is not None`, ulf treats it as a normal value.
 
 `try` does not catch mistakes like a position outside a list or an overflow. Those stop the program, as everywhere in ulf.
 `ulf check` says which errors nothing catches, and where the program can still stop inside a `try`.
@@ -578,7 +584,7 @@ If the package crashes, your program stops with a message and the line.
 - The package gets a copy of a list or dictionary. If it changes one, the program stops: pass `list(xs)` or `[...xs]` yourself. If it keeps one, it does not see later changes.
 - Values of a package can be variables, parameters and results. Not yet: inside a list, dictionary or struct, or together with `None`.
 - Do not give your file the name of the package: `numpy.ulf` cannot import numpy.
-- Not yet: giving your own function (`lambda`, `x => ...`) to a package, `import *`, and packages in C or C#.
+- Not yet: giving your own function (`lambda`, `x => ...`) to a package, `import *`, and packages in C, C# or Java.
 - An error of a class that ulf does not know counts as the nearest one it knows, and `type(e).__name__` shows that name.
 - A package can do everything your user account can: read files, use the network. Use only packages you trust.
 
@@ -608,7 +614,8 @@ Complete example: [../examples/bill_ui.ulf](../examples/bill_ui.ulf).
 
 ## 16. What it cannot do yet
 
-- **No** packages for C and C#, no `ulf remove`, no check for known security problems in packages, no database or web server of its own. Files, JSON and requests work. Classes are simple: no inheritance, and one object has one name
+- **No** packages for C, C# and Java, no `ulf remove`, no check for known security problems in packages, no database or web server of its own. Files, JSON and requests work. Classes are simple: no inheritance, and one object has one name
+- **No** requests, JSON, windows, lambdas, streams, interfaces or enums in Java yet. Put a request or JSON into a Python, JavaScript or C# function in the same file, and call it from Java
 - **No** Windows, and no Intel Macs
 - Python and JavaScript whole numbers are 64-bit: the program stops when they overflow
 - A proof does not cover running out of memory, or mistakes in ulf, Z3, Blood or Clang

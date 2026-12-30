@@ -12,7 +12,7 @@ What ulf is for, and what it will not become: [direction.md](direction.md).
 - Programs with several files, with rules that work across files
 - Dictionaries, structs and simple classes, and lists inside lists
 - Reading and writing text files, and JSON (JSON not in C)
-- Errors (`try`, `raise`, `throw`) and values that can be empty (`None`, `null`) in Python, JavaScript and C#
+- Errors (`try`, `raise`, `throw`) and values that can be empty (`None`, `null`) in Python, JavaScript, C# and Java
 
 - API requests in Python, JavaScript and C#, also to AI models, with keys from the environment
 
@@ -49,4 +49,4 @@ After that:
 
 ## Later
 
-More languages, like Java and Go, only when the four core parts are solid.
+Java: JSON, requests, lambdas and streams, interfaces, enums, sorting. More languages, like Go, only when the core parts are solid.

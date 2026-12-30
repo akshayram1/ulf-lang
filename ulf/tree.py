@@ -79,6 +79,7 @@ SHOWN = {
     "js": {"i64": "int", "f64": "float", "str": "string", "big": "bigint"},
     "c": {"file": "FILE *", "i8": "signed char", "u8": "unsigned char", "i16": "short", "u16": "unsigned short", "i32": "int",
           "u32": "unsigned int", "i64": "long", "u64": "unsigned long", "f32": "float", "f64": "double", "str": "const char *"},
+    "java": {"i8": "byte", "i16": "short", "i32": "int", "i64": "long", "f32": "float", "f64": "double", "bool": "boolean", "str": "String"},
     "csharp": {"i8": "sbyte", "u8": "byte", "i16": "short", "u16": "ushort", "i32": "int", "u32": "uint",
                "i64": "long", "u64": "ulong", "f32": "float", "f64": "double", "str": "string"},
 }
@@ -158,6 +159,9 @@ class Ruled:
 ALIASES = {}  # {core name: its type, or None while that is not known yet}
 RULED = {}  # {core name: Ruled}
 NEWTYPES = set()  # Python: the names that were made with NewType, which convert nothing when they are called
+JAVA_HOLDERS, JAVA_METHODS, JAVA_ACCESS = set(), set(), set()  # Java: classes that only hold static functions, the names of functions in other types, and the names of record fields
+JAVA_HASHES = []  # Java: the lines that make a map without a fixed order
+JAVA_BOX = {"int": "Integer", "char": "Character", "long": "Long", "short": "Short", "byte": "Byte", "double": "Double", "float": "Float", "boolean": "Boolean"}
 DROPPED = []  # constants of used files that are written into the code everywhere: [(assignment, language)]. Their types still have to be checked
 
 
@@ -244,6 +248,8 @@ def tname(ty, lang):
         return shown(ty[4:])
     if is_opt(ty):
         el = tname(held(ty), lang)
+        if lang == "java":
+            return JAVA_BOX.get(el, el) + " that can be null"
         return el + ({"python": " | None", "js": " | undefined" if ty[10] == "1" else " | null"}.get(lang, "?"))
     if ty.startswith("list["):
         el = tname(ty[5:-1], lang)
@@ -251,6 +257,8 @@ def tname(ty, lang):
         return f"list[{el}]" if lang == "python" else f"{el}[]"
     if ty.startswith("dict["):
         k, v = (tname(t, lang) for t in parts(ty))
+        if lang == "java":
+            return f"Map<{JAVA_BOX.get(k, k)}, {JAVA_BOX.get(v, v)}>"
         return f"dict[{k}, {v}]" if lang == "python" else f"{'Map' if lang == 'js' else 'Dictionary'}<{k}, {v}>"
     if ty.startswith("rec:"):
         return shown(ty[4:])

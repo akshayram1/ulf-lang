@@ -19,7 +19,7 @@ TOK = re.compile(r"""
 """, re.X | re.S)
 PREC = {"??": 1, "||": 1, "&&": 2, "|": 3, "^": 4, "&": 5, "==": 6, "!=": 6, "===": 6, "!==": 6,
         "<": 7, ">": 7, "<=": 7, ">=": 7, "<<": 8, ">>": 8, ">>>": 8, "+": 9, "-": 9, "*": 10, "/": 10, "%": 10}
-ASSIGN = ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "++", "--")
+ASSIGN = ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=", "++", "--")
 ESC = {"n": "\n", "t": "\t", "r": "\r", "0": "\0"}
 PI = 3.141592653589793
 
@@ -45,12 +45,13 @@ def unescape(s, line, lang=""):
 
 
 class CLike(Syntax):
+    tok = TOK
     packs = {}  # names from npm packages: {name: front.Pack}
     lang = types = None
     def lex(self, src, line=1):
         out, i, nl = [], 0, False
         while i < len(src):
-            m = TOK.match(src, i)
+            m = self.tok.match(src, i)
             if not m:
                 raise UlfError(f"unexpected character {src[i]!r}", line, "syntax")
             kind = next(k for k in ("ws", "nl", "com", "num", "istr", "id", "str", "sq", "tpl", "op") if m.group(k) is not None)
@@ -530,7 +531,11 @@ class CLike(Syntax):
                     if self.eat(":") and self.name() not in ("unknown", "any"):
                         self.no("this type behind the caught error (use unknown, or leave it out)", line)
                 else:
+                    if self.lang == "java":
+                        self.eat("final")
                     kinds = [self.error(line)]
+                    while self.lang == "java" and self.eat("|"):
+                        kinds.append(self.error(line))
                     name = None if self.at(")") else self.declare(self.name(), False, line)
                 self.need(")")
                 self.caught += (name,) if name else ()
@@ -558,19 +563,19 @@ class CLike(Syntax):
             if e.k == "var" and e.name in self.caught:
                 return N("raise", ln, again=True, name=e.name, what=None, value=None)
             self.no("throwing this (write: throw new Error(\"message\"))" if self.lang == "js" else "throwing this (write: throw new Exception(\"message\"))", ln)
-        if not self.eat("new") and self.lang == "csharp" or self.kind() != "id":
+        if not self.eat("new") and self.lang in ("csharp", "java") or self.kind() != "id":
             self.no("throwing something that is not an error", ln)
         kind = self.error(ln)
         a = self.args() if self.at("(") else []
         if kind in MADE_ELSEWHERE:
             self.no(f"throwing {kind} yourself", ln)
         if len(a) == 2 and not kind.startswith("rec:"):  # the error that caused this one: nothing in ulf can ask for it
-            cause = a[1] if self.lang == "csharp" else dict(a[1].kw).get("cause") if a[1].k == "make" and len(a[1].kw) == 1 else None
+            cause = a[1] if self.lang in ("csharp", "java") else dict(a[1].kw).get("cause") if a[1].k == "make" and len(a[1].kw) == 1 else None
             if cause is not None and cause.k == "var" and cause.name in self.caught:
                 a.pop()
-        if len(a) > 1 or not a and self.lang == "csharp":
+        if len(a) > 1 or not a and self.lang in ("csharp", "java"):
             self.no("an error without a message, or with several values (write one text)", ln)
-        return N("raise", ln, again=False, name=None, what=kind, value=(N("text_only", ln, a=a[0]) if self.lang == "csharp" else N("tostr", ln, a=a[0])) if a else None)
+        return N("raise", ln, again=False, name=None, what=kind, value=(N("text_only", ln, a=a[0]) if self.lang in ("csharp", "java") else N("tostr", ln, a=a[0])) if a else None)
 
     def paren(self):
         self.need("(")
@@ -620,7 +625,7 @@ class CLike(Syntax):
                 v = self.expr()
                 if op != "=":
                     v = N("bin", ln, op=op[:-1], a=e, b=v)
-            if op != "=" and self.lang in ("c", "csharp"):
+            if op != "=" and self.lang in ("c", "csharp", "java"):
                 v = N("cast", ln, a=v, ty="target")
             if e.k == "var":
                 self.lookup(re.sub(r"__u\d+$", "", e.name), ln, True)
@@ -668,7 +673,7 @@ class CLike(Syntax):
 
     def binary(self, low):
         a = self.unary()
-        while self.kind() == "op" and PREC.get(self.text(), 0) >= low or low <= 7 and self.at({"js": "instanceof", "csharp": "is"}.get(self.lang, "\0")):
+        while self.kind() == "op" and PREC.get(self.text(), 0) >= low or low <= 7 and self.at({"js": "instanceof", "java": "instanceof", "csharp": "is"}.get(self.lang, "\0")):
             if self.kind() == "id":  # e instanceof RangeError, e is IOException, x is null, x is not null
                 ln = self.next()[2]
                 no = self.lang == "csharp" and self.eat("not")
@@ -681,7 +686,7 @@ class CLike(Syntax):
                 a = N("not", ln, a=a) if no else a
                 continue
             _, op, ln, _ = self.next()
-            if len(op) == 3 and self.lang != "js":
+            if len(op) == 3 and self.lang != "js" and (self.lang, op) != ("java", ">>>"):
                 self.no(op, ln)
             b = self.binary(PREC[op] + 1)
             if op == "??" or op == "||" and self.lang == "js" and a.k == "method" and a.name == "get":
@@ -740,7 +745,7 @@ class CLike(Syntax):
             return N("inv", ln, a=self.unary())
         if self.at("++") or self.at("--"):
             self.no("++ or -- inside an expression (put it on its own line)")
-        if self.at("(") and self.types and self.is_type(1) and not (self.lang == "csharp" and self.at(".", 2)):
+        if self.at("(") and self.types and self.is_type(1) and not (self.lang in ("csharp", "java") and self.at(".", 2)):
             self.next()
             ty = self.type()
             self.need(")")

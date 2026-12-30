@@ -37,7 +37,7 @@ LETTERS = "abcdefghijklmnopqrstuvwxyzABCXYZ0123456789     .,-_/\"'\n\t\u00e9\u00
 def is_test(f):
     if shown(f.name) != f.name:  # it belongs to a type, or to a file that this one uses
         return False
-    return f.name.startswith("test_") or f.lang in ("js", "csharp") and bool(re.match(r"[Tt]est[A-Z0-9]", f.name))
+    return f.name.startswith("test_") or f.lang in ("js", "csharp", "java") and bool(re.match(r"[Tt]est[A-Z0-9]", f.name))
 
 
 def can_make(ty): return ty in RANGE or ty in FLOATS or ty in ("bool", "str") or ty.startswith("list[") and can_make(ty[5:-1])

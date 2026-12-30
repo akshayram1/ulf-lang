@@ -45,10 +45,10 @@ def fp(v, ty):
 
 # For the solver a text is only a number. What it knows is what x_const, x_join, ask and size say about it. Its length is a fixed number: tlen0 in whole characters (Python),
 # tlen1 in UTF-16 units (JavaScript, C#), tlen2 in bytes (C). Every text has one number of its own: equal numbers mean equal texts.
-UNIT = {0: "tlen0", 1: "tlen1", 2: "tlen2", 3: "tlen1"}
+UNIT = {0: "tlen0", 1: "tlen1", 2: "tlen2", 3: "tlen1", 4: "tlen1"}
 # Text operations always give the same answer for the same texts, so they are functions here. Those that differ between languages have one for each.
 TEXT_START = "".join(f"(declare-fun tlen{i} (Int) Int)\n" for i in range(3)) + "".join(f"(declare-fun t{n} (Int Int) Bool)\n" for n in ("has", "starts", "ends")) + \
-    "".join(f"(declare-fun t{n} (Int) Int)\n" for n in ["show", "num"] + [f"{n}{i}" for n in ("strip", "upper", "lower") for i in range(4)]) + \
+    "".join(f"(declare-fun t{n} (Int) Int)\n" for n in ["show", "num"] + [f"{n}{i}" for n in ("strip", "upper", "lower") for i in CODE.values()]) + \
     "".join(f"(declare-fun t{n} (Int Int) Int)\n" for n in ("join", "find0", "find1", "find2"))
 
 
@@ -1701,7 +1701,7 @@ class Verifier:
         if fn in ("upper", "lower", "toint", "tofloat", "fromunits", "isdigit", "isalpha"):
             caught = getattr(x, "throws", None) and not self.loose(x.throws)
             self.maybe_stops(st, line, "a number that is too big for ulf, or written in an unusual way, stops the program here (text that is no number is caught)" if caught else TEXT[fn][2])
-        if fn == "jschars" or u in (1, 3) and fn in ("at", "cut", "sub", "jssub", "jsat"):
+        if fn == "jschars" or u in (1, 3, 4) and fn in ("at", "cut", "sub", "jssub", "jsat", "jpart"):
             self.maybe_stops(st, line, "this can cut a character like an emoji in two")
         if fn == "times" and u != 0:
             need(f"(<= 0 {t[1]})", "the text can be repeated a negative number of times")
@@ -1710,17 +1710,22 @@ class Verifier:
         if fn == "chr":
             c = f"(mod {t[0]} 65536)" if u == 1 else t[0]
             need(f"(or (<= 0 {c} 55295) (<= 57344 {c} 1114111))", TEXT[fn][2])
-        if fn == "ctype" and u == 3:
+        if fn == "ctype" and u >= 3:
             need(f"(<= 0 {t[0]} 127)", TEXT[fn][2])
         if fn == "sub":
             t[2] = f"(- {n} {t[1]})" if args[2].op == "const" and args[2].v == END else t[2]
             need(f"(and (<= 0 {t[1]}) (<= 0 {t[2]}) (<= (+ {t[1]} {t[2]}) {n}))", TEXT[fn][2])
+        if fn == "jsplit" and not plain(1):
+            need(f"(< 0 {size(t[1])})", "the separator can be empty")
+        if fn == "jpart":
+            t[2] = n if args[2].op == "const" and args[2].v == END else t[2]
+            need(f"(<= 0 {t[1]} {t[2]} {n})", TEXT[fn][2])
         if fn == "ctype":
             c, up, low, digit = t[0], f"(<= 65 {t[0]} 90)", f"(<= 97 {t[0]} 122)", f"(<= 48 {t[0]} 57)"
-            what = {0: digit, 1: f"(or {up} {low})", 2: f"(or (= {c} 32) (<= 9 {c} 13))", 5: f"(or {up} {low} {digit})"}
+            what = {0: digit, 1: f"(or {up} {low})", 2: f"(or (= {c} 32) (<= 9 {c} 13)" + (f" (<= 28 {c} 31))" if u == 4 else ")"), 5: f"(or {up} {low} {digit})"}
             return {3: f"(ite {low} (- {c} 32) {c})", 4: f"(ite {up} (+ {c} 32) {c})"}.get(args[1].v) or f"(ite {what[args[1].v]} 1 0)"
         r = self.unknown(st, x.ty)
-        if fn == "toint" and getattr(x, "throws", None) and u == 3:  # int.Parse: what does not fit was an error before this
+        if fn == "toint" and getattr(x, "throws", None) and u >= 3:  # int.Parse: what does not fit was an error before this
             self.fact(st, self.in_range(x.fits, r))
         if fn == "find":
             self.fact(st, f"(<= (- 1) {r} {n})")
@@ -1759,7 +1764,11 @@ class Verifier:
                 self.fact(st, f"(= {m} (let ((lo {clip(t[1])}) (hi {clip(t[2])})) (ite (< lo hi) (- hi lo) 0)))")
             elif fn == "sub":
                 self.fact(st, f"(= {m} {t[2]})")
-            elif fn in ("strip", "jssub"):
+            elif fn == "jpart":
+                self.fact(st, f"(= {m} (- {t[2]} {t[1]}))")
+            elif fn == "pad":
+                self.fact(st, f"(= {m} (ite (< {n} {t[1]}) {t[1]} {n}))")
+            elif fn in ("strip", "jssub", "trim"):
                 self.fact(st, f"(<= {m} {n})")
             elif fn == "jsat":
                 self.fact(st, f"(= {m} (ite (and (<= 0 {t[1]}) (< {t[1]} {n})) 1 0))")

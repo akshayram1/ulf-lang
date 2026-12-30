@@ -1,6 +1,6 @@
 """Draws architecture.png, the diagram of how ulf works, in white, blue and black. Needs Google Chrome. Run: python3 web.py"""
 import os, subprocess, tempfile
-langs = [("Python", "def"), ("JavaScript", "function"), ("C", "int"), ("C#", "static")]
+langs = [("Python", "def"), ("JavaScript", "function"), ("C", "int"), ("C#", "static"), ("Java", "record")]
 logo = ('<svg viewBox="0 0 176 56" width="188" fill="#1f6bff"><path d="M12 3h19v6H12zM4 14h27v6H4zM0 25h31v6H0zM13 36h18v6H13z"/>'
         '<path d="M35 3h14v37h15V3h14v43h-6v6H41v-6h-6zM85 3h14v37h26v12H85zM131 3h42v12h-28v8h23v12h-23v17h-14z"/></svg>')
 
@@ -32,7 +32,7 @@ h2{{font-size:22px;margin-bottom:10px}}
 p{{font-size:17px}}
 .small{{padding:4px 14px;border-color:#1f6bff}} .small h2{{margin:0;font-size:19px}} .small p{{font-size:15px}}
 .core{{background:#1f6bff;border-color:#1f6bff;color:#fff}} .core p{{font-weight:600}}
-.lang{{position:static;display:flex;justify-content:space-between;border-bottom:2px solid #dbe6ff;padding:10px 0}}
+.lang{{position:static;display:flex;justify-content:space-between;border-bottom:2px solid #dbe6ff;padding:8px 0}}
 .lang b{{color:#1f6bff;font-size:22px}} .lang i{{font-style:normal;font-size:16px}}
 .src{{justify-content:flex-start}} .src .file{{position:static;font-weight:700;font-size:20px;padding-bottom:10px;border-bottom:3px solid #000}}
 .src .rule{{position:static;margin-top:20px;font-size:16px;border-left:4px solid #1f6bff;padding-left:12px}} .rule b{{color:#1f6bff;display:block}}
@@ -41,9 +41,9 @@ p{{font-size:17px}}
 .note{{font-size:16px;left:770px}}
 </style>
 <div class="logo">{logo}</div>
-<h1><mark>How it works.</mark> Four languages. One binary.<span>Write functions, set rules as comments, prove them, build one native program.</span></h1>
+<h1><mark>How it works.</mark> Five languages. One binary.<span>Write functions, set rules as comments, prove them, build one native program.</span></h1>
 {wires}
-<div class="box src" style="left:40px;top:235px;width:280px;height:410px"><div class="file">app.ulf</div>{lang_rows}<div class="rule">your rules, as comments<b># requires: a &gt;= 0<br># ensures: result &gt;= a</b></div></div>
+<div class="box src" style="left:40px;top:225px;width:280px;height:450px"><div class="file">app.ulf</div>{lang_rows}<div class="rule">your rules, as comments<b># requires: a &gt;= 0<br># ensures: result &gt;= a</b></div></div>
 {box(350, 345, 240, 190, "Read", ["each language", "keeps its own", "number and text", "rules"])}
 {box(620, 325, 280, 230, "One typed core", ["types, overflow,", "division,", "conversions:", "decided once"], "core")}
 {box(900, 185, 300, 170, "Prove", ["asks the Z3 solver", "about every", "allowed input"])}

@@ -13,6 +13,8 @@
 - JavaScript whole numbers have no "minus zero", and `x % 0` stops instead of giving NaN.
 - Reading outside a list, or a key that is not in a dictionary, stops the program, in every language.
 - A JavaScript loop over a `Map` stops when its body adds a new key. Real JavaScript would visit that key too.
+- Java: integers wrap around as in real Java, but `Math.abs(Integer.MIN_VALUE)` and `Integer.MIN_VALUE / -1` stop the program. ulf refuses code that depends on hash codes or on
+  the identity of objects: `==` on `String` or on two `Integer`, and going over a `HashMap` (use `LinkedHashMap`).
 - C# accepts a few constant casts that real C# refuses, like `(byte)300`.
 
 Everything else that ulf accepts should print exactly what the real language prints. If it does not, that is a bug.

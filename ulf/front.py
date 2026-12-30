@@ -5,15 +5,16 @@ import posixpath
 import re
 
 from .clike_front import CFront, CsFront, JsFront
+from .java_front import JavaFront
 from .netlib import SECRET
 from .packages import OTHER
 from .pkglib import PKGS, inside_only, missing, use_packages
 from .py_front import PyFront, py_tree
 from . import uilib
-from .tree import ALIASES, DROPPED, INTS, NEWTYPES, OPTIONS, RULED, N, NotYet, Ruled, UlfError, check_name, composite, is_fit, is_opt, plain, walk
+from .tree import ALIASES, DROPPED, INTS, JAVA_ACCESS, JAVA_HASHES, JAVA_HOLDERS, JAVA_METHODS, NEWTYPES, OPTIONS, RULED, N, NotYet, Ruled, UlfError, check_name, composite, is_fit, is_opt, plain, walk
 
-NAMES = {"python": "python", "py": "python", "js": "js", "javascript": "js", "c": "c", "c#": "csharp", "csharp": "csharp", "cs": "csharp"}
-FRONT = {"python": PyFront, "js": JsFront, "c": CFront, "csharp": CsFront}
+NAMES = {"python": "python", "py": "python", "js": "js", "javascript": "js", "c": "c", "c#": "csharp", "csharp": "csharp", "cs": "csharp", "java": "java"}
+FRONT = {"python": PyFront, "js": JsFront, "c": CFront, "csharp": CsFront, "java": JavaFront}
 OWN = {"math", "sys", "typing", "dataclasses", "json", "os", "os.path", "pathlib", "time", "socket", "urllib.request", "urllib.error", "urllib.parse", "http.client", "concurrent.futures", "ulf_ui"}  # Python modules that ulf itself knows
 
 # A project is one text: the main file, then every file it uses. Before each used file comes a line with this mark and the file's name.
@@ -60,7 +61,7 @@ def split(src, first=1):
         m = re.fullmatch(r"use\s+([\w#+.]+)\s*;?\s*", text)
         if m:
             if m.group(1).lower() not in NAMES:
-                raise UlfError(f"language '{m.group(1)}' is not supported yet (use python, js, c or csharp)", n, "syntax")
+                raise UlfError(f"language '{m.group(1)}' is not supported yet (use python, js, c, csharp or java)", n, "syntax")
             cur = (NAMES[m.group(1).lower()], [], n + 1)
             sections.append(cur)
         elif USE.fullmatch(text):
@@ -69,7 +70,7 @@ def split(src, first=1):
         elif cur:
             cur[1].append(text)
         elif text.strip() and not text.startswith(("#", "//")):
-            raise UlfError("a .ulf file starts with 'use python', 'use js', 'use c' or 'use csharp'", n, "syntax")
+            raise UlfError("a .ulf file starts with 'use python', 'use js', 'use c', 'use csharp' or 'use java'", n, "syntax")
     if not sections:
         raise UlfError("a .ulf file needs a line like 'use python'", first, "syntax")
     return [(lang, "\n".join(lines) + "\n", start) for lang, lines, start in sections]
@@ -301,12 +302,12 @@ def second_names(fronts, own_types):
 
 def parse(src):
     OPTIONS.clear()
-    for table in (ALIASES, RULED, NEWTYPES, DROPPED):
+    for table in (ALIASES, RULED, NEWTYPES, DROPPED, JAVA_HOLDERS, JAVA_METHODS, JAVA_ACCESS, JAVA_HASHES):
         table.clear()
     for n, line in enumerate(src.split("\n"), 1):
         if SECRET.search(line):
             raise UlfError("there is a secret key in this file. Anyone who gets the file or the program could use it. Read it from an environment variable instead "
-                           "(Python: os.environ[\"NAME\"], JavaScript: process.env.NAME, C#: Environment.GetEnvironmentVariable(\"NAME\")), and make a new key if this one was shared", n, "secret")
+                           "(Python: os.environ[\"NAME\"], JavaScript: process.env.NAME, C#: Environment.GetEnvironmentVariable(\"NAME\"), Java: System.getenv(\"NAME\")), and make a new key if this one was shared", n, "secret")
     files = pieces(src)
     many = len(files) > 1
     names = [f[0] for f in files]

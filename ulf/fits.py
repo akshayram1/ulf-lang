@@ -66,7 +66,7 @@ def settled(x, v):
         return a[0]
     if x.op == "text":
         if x.fn == "len":
-            return len(a[0]) if x.lang == 0 else len(a[0].encode("utf-16-le")) // 2 if x.lang in (1, 3) else len(a[0].encode())
+            return len(a[0]) if x.lang == 0 else len(a[0].encode("utf-16-le")) // 2 if x.lang in (1, 3, 4) else len(a[0].encode())
         if x.fn in ("has", "starts", "ends"):
             return a[1] in a[0] if x.fn == "has" else a[0].startswith(a[1]) if x.fn == "starts" else a[0].endswith(a[1])
     return None

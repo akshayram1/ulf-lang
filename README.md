@@ -2,7 +2,7 @@
 
 **One file. Many languages. Proved.**
 
-Write Python, JavaScript, C and C#, set the rules, let ulf prove them, and get a fast native program.
+Write Python, JavaScript, C, C# and Java, set the rules, let ulf prove them, and get a fast native program.
 
 [Set up your AI agent](#set-up-your-ai-agent) · [Install](#install) · [Try it](#try-it-in-a-minute) · [Video](#watch-it) · [How it works](#how-it-works) · [Speed](#speed) · [Guide](docs/guide.md)
 
@@ -47,11 +47,13 @@ cd ulf-lang
 
 At the end, the installer prints one line to run, so that your terminal finds the `ulf` command. `ulf doctor` shows what is installed.
 
-It installs into `~/.ulf` (about 185 MB with Blood and the Z3 solver). No Node or .NET needed. To update: `git pull`, then `./install.sh`. To uninstall: delete `~/.ulf`.
+It installs into `~/.ulf` (about 185 MB with Blood and the Z3 solver). No Node, .NET or JDK needed. To update: `git pull`, then `./install.sh`. To uninstall: delete `~/.ulf`.
 
 ## Try it in a minute
 
 Save this as `price.ulf`. The rule says: nobody pays less than zero, or more than the price.
+
+<!-- broken on purpose -->
 
 ```python
 use python
@@ -96,7 +98,7 @@ ulf check examples/snake.ulf      # the rules of a game
 
 ## How it works
 
-![How ulf works: Python, JavaScript, C and C# become one typed core. Z3 proves it, and Blood and Clang build it into a program, a library or a web page](docs/diagrams/architecture.png)
+![How ulf works: Python, JavaScript, C, C# and Java become one typed core. Z3 proves it, and Blood and Clang build it into a program, a library or a web page](docs/diagrams/architecture.png)
 
 Each language is read with its own rules for numbers and text, turned into one typed core, proved by the Z3 solver, and built by [Blood](https://blood-lang.org) and Clang. A broken rule stops the build. More: [notes/design.md](notes/design.md).
 
@@ -106,7 +108,7 @@ The same programs, written in ulf and run by each language itself. Measured on 3
 
 ![Speed: ulf is 32 to 42 times faster than CPython, 1.8 to 3.5 times faster than Node, 1.16 to 1.63 times faster than .NET, and 0.77 to 0.95 times the speed of C. Rust and Go are shown too](docs/diagrams/speed.png)
 
-These are three small programs, and big ones may differ. The .NET, Node and Python times include start-up.
+These are three small programs, and big ones may differ. Java was not measured. The .NET, Node and Python times include start-up.
 Numbers: [bench/results.txt](bench/results.txt). Repeat them with `python3 bench/bench.py`; an earlier run is in [notes/speed.md](notes/speed.md).
 
 ## What you can do

@@ -25,6 +25,9 @@ KINDS = {
                "InvalidOperationException": "SystemException", "NotSupportedException": "SystemException", "NotImplementedException": "SystemException",
                "JsonException": "Exception", "HttpRequestException": "Exception", "OperationCanceledException": "SystemException",
                "TaskCanceledException": "OperationCanceledException"},
+    "java": {"Exception": None, "RuntimeException": "Exception", "IllegalArgumentException": "RuntimeException", "NumberFormatException": "IllegalArgumentException",
+             "IllegalStateException": "RuntimeException", "UnsupportedOperationException": "RuntimeException", "IOException": "Exception", "FileNotFoundException": "IOException",
+             "FileSystemException": "IOException", "NoSuchFileException": "FileSystemException", "AccessDeniedException": "FileSystemException"},
 }
 ALSO = {"python.RemoteDisconnected": "python.BadStatusLine"}  # a kind of two errors at the same time
 SAME = {"urllib.error.URLError": "URLError", "urllib.error.HTTPError": "HTTPError", "socket.timeout": "TimeoutError", "http.client.HTTPException": "HTTPException",
@@ -32,7 +35,7 @@ SAME = {"urllib.error.URLError": "URLError", "urllib.error.HTTPError": "HTTPErro
         "IOError": "OSError", "EnvironmentError": "OSError", "BaseException": "Exception", "json.JSONDecodeError": "JSONDecodeError", "json.decoder.JSONDecodeError": "JSONDecodeError"}
 # The real language has its own words for these, often with a position or a full path. ulf says the same thing in its own words.
 OWN_WORDS = ("python.JSONDecodeError", "python.UnicodeDecodeError", "python.URLError", "python.IncompleteRead", "python.BadStatusLine", "python.InvalidURL", "csharp.HttpRequestException", "js.SyntaxError", "csharp.JsonException", "csharp.UnauthorizedAccessException", "csharp.FileNotFoundException", "csharp.DirectoryNotFoundException")
-ROOT = {"python": "Exception", "js": "Error", "csharp": "Exception"}
+ROOT = {"python": "Exception", "js": "Error", "csharp": "Exception", "java": "Exception"}
 MADE_ELSEWHERE = ("UnicodeDecodeError", "JSONDecodeError", "URLError", "HTTPError", "IncompleteRead", "BadStatusLine", "InvalidURL", "RemoteDisconnected", "TimeoutError")  # these need more than a message
 # Here ulf stops the program, so a handler would never run.
 STOPS = {"KeyError": "check it first: if key in d", "IndexError": "check the length first", "LookupError": "check first", "ZeroDivisionError": "check for 0 first", "AttributeError": "check first",
@@ -42,9 +45,10 @@ STOPS = {"KeyError": "check it first: if key in d", "IndexError": "check the len
 
 # What the real language can raise when one of these goes wrong. C has no errors: 0 is a kind that never really comes.
 FILE = {"python": ("FileNotFoundError", "PermissionError", "IsADirectoryError", "NotADirectoryError", "UnicodeDecodeError"), "js": ("Error",),
-        "csharp": ("ArgumentException", "UnauthorizedAccessException", "FileNotFoundException", "DirectoryNotFoundException")}
+        "csharp": ("ArgumentException", "UnauthorizedAccessException", "FileNotFoundException", "DirectoryNotFoundException"),
+        "java": ("NoSuchFileException", "AccessDeniedException", "FileSystemException", "IOException")}
 RAISES = {"json": {"python": ("JSONDecodeError", "TypeError"), "js": ("SyntaxError",), "csharp": ("JsonException",)}, "jput": {"csharp": ("ArgumentException",)},
-          "toint": {"python": ("ValueError",), "csharp": ("FormatException", "OverflowException")}, "tofloat": {"python": ("ValueError",), "csharp": ("FormatException",)}}
+          "toint": {"python": ("ValueError",), "csharp": ("FormatException", "OverflowException"), "java": ("NumberFormatException",)}, "tofloat": {"python": ("ValueError",), "csharp": ("FormatException",), "java": ("NumberFormatException",)}}
 RAISES.update({
     "http": {"python": ("ValueError", "InvalidURL", "URLError", "HTTPError", "TimeoutError", "RemoteDisconnected", "BadStatusLine", "ConnectionResetError"), "js": ("TypeError", "TimeoutError"),
              "csharp": ("InvalidOperationException", "FormatException", "TaskCanceledException", "HttpRequestException")},
@@ -267,7 +271,7 @@ fn ulf_t_ascii(s: str) -> bool {
 /// Python's int(text) and C#'s int.Parse(text): a text that is surely no number raises an error. What ulf is not sure about still stops.
 fn ulf_t_int(text: str, u: i64, low: i64, high: i64, line: i64) -> i64 needs { std.sys.Stdio } fails { UlfErr } {
     if !ulf_t_ascii(text) { return ulf_s_toint(text, u) }
-    let s: str = if u == 3i64 { ulf_s_strip(text, 9i64) } else { ulf_s_strip(text, u) }
+    let s: str = if u == 4i64 { text.clone() } else { if u == 3i64 { ulf_s_strip(text, 9i64) } else { ulf_s_strip(text, u) } }
     let from: u64 = if s.len() > 0u64 && (s.byte(0u64) == 45u8 || s.byte(0u64) == 43u8) { 1u64 } else { 0u64 }
     let good: bool = s.len() > from
     let i: u64 = from
@@ -279,14 +283,20 @@ fn ulf_t_int(text: str, u: i64, low: i64, high: i64, line: i64) -> i64 needs { s
     }
     if !good {
         if u == 0i64 { ulf_raise(line, K(python.ValueError), "invalid literal for int() with base 10: ${ulf_repr(text)}", "this text is not a whole number")? }
+        if u == 4i64 { ulf_raise(line, K(java.NumberFormatException), ulf_t_java(text), "this text is not a whole number")? }
         ulf_raise(line, K(csharp.FormatException), "The input string '$text' was not in a correct format.", "this text is not a whole number")?
     }
     if u == 0i64 { return ulf_s_toint(text, u) }
     let v: i64 = std.text.parse_i64(if from == 1u64 && s.byte(0u64) == 43u8 { ulf_part(s, 1u64, s.len()) } else { s.clone() }) ?? ulf_t_none(mut good)
     if high == 0i64 { return ulf_s_toint(text, u) }  // ulong: what does not fit in a long stops
+    if u == 4i64 && (!good || v < low || v > high) {
+        let small: bool = good && high < 40000i64 && v >= -2147483648i64 && v <= 2147483647i64
+        ulf_raise(line, K(java.NumberFormatException), if small { "Value out of range. Value:\"$text\" Radix:10" } else { ulf_t_java(text) }, "this whole number is too big or too small here")?
+    }
     if !good || v < low || v > high { ulf_raise(line, K(csharp.OverflowException), "Value was either too large or too small for ${ulf_t_name(low, high)}.", "this whole number is too big or too small here")? }
     v
 }
+fn ulf_t_java(text: str) -> str { "For input string: \"$text\"" }
 fn ulf_t_none(mut good: bool) -> i64 { good = false
     0i64 }
 fn ulf_t_name(low: i64, high: i64) -> str {
@@ -303,10 +313,11 @@ fn ulf_t_digits(s: str, i: u64, u: i64) -> u64 {
 }
 fn ulf_t_float(text: str, u: i64, line: i64) -> f64 needs { std.sys.Stdio } fails { UlfErr } {
     if !ulf_t_ascii(text) || (u == 3i64 && text.contains(",")) { return ulf_s_tofloat(text, u) }
-    let s: str = ulf_case(ulf_s_strip(text, if u == 3i64 { 9i64 } else { u }), 65u8, true)
+    let s: str = ulf_case(if u == 4i64 { ulf_java_number(text) } else { ulf_s_strip(text, if u == 3i64 { 9i64 } else { u }) }, 65u8, true)
     let from: u64 = if s.len() > 0u64 && (s.byte(0u64) == 45u8 || s.byte(0u64) == 43u8) { 1u64 } else { 0u64 }
     let word: str = ulf_part(s, from, s.len())
-    if (word == "inf" && u == 0i64) || word == "infinity" || word == "nan" { return ulf_s_tofloat(text, u) }
+    if u == 4i64 && (word == "infinity" || word == "nan") && (text.contains("Infinity") || text.contains("NaN")) { return ulf_s_tofloat(text, u) }
+    if u != 4i64 && ((word == "inf" && u == 0i64) || word == "infinity" || word == "nan") { return ulf_s_tofloat(text, u) }
     let i: u64 = ulf_t_digits(s, from, u)
     let good: bool = i > from
     if i < s.len() && s.byte(i) == 46u8 {
@@ -321,6 +332,7 @@ fn ulf_t_float(text: str, u: i64, line: i64) -> f64 needs { std.sys.Stdio } fail
     }
     if !good || i < s.len() {
         if u == 0i64 { ulf_raise(line, K(python.ValueError), "could not convert string to float: ${ulf_repr(text)}", "this text is not a number")? }
+        if u == 4i64 { ulf_raise(line, K(java.NumberFormatException), if s.len() == 0u64 { "empty String" } else { ulf_t_java(ulf_s_trim(text, u)) }, "this text is not a number")? }
         ulf_raise(line, K(csharp.FormatException), "The input string '$text' was not in a correct format.", "this text is not a number")?
     }
     ulf_s_tofloat(text, u)

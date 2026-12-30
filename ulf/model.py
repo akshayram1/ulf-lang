@@ -100,7 +100,7 @@ class Walk(Rules):
 
     def words(self, x, s, *more):
         if x.fn == "cmp":  # by characters, and in JavaScript by UTF-16 units
-            a, b = ((t.encode("utf-16-be" if x.lang == 1 else "utf-8")) for t in (s, more[0]))
+            a, b = ((t.encode("utf-16-be" if x.lang in (1, 4) else "utf-8")) for t in (s, more[0]))
             return (a > b) - (a < b)
         return Rules.words(self, x, s, *more)
 

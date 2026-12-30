@@ -221,8 +221,10 @@ def doc_examples():
     root = os.path.join(HERE, "..")
     for path in glob.glob(root + "/*.md") + glob.glob(root + "/notes/*.md") + glob.glob(root + "/skills/**/*.md", recursive=True):
         with open(path, encoding="utf-8") as f:
-            for i, m in enumerate(re.finditer(r"```\w*\n(use .*?)```", f.read(), re.S), 1):
-                yield f"{os.path.basename(path)} #{i}", m.group(1)
+            for i, m in enumerate(re.finditer(r"(<!-- broken on purpose -->\n\n)?```\w*\n(use .*?)```", f.read(), re.S), 1):
+                if m.group(1):
+                    continue
+                yield f"{os.path.basename(path)} #{i}", m.group(2)
 
 
 def same(path):

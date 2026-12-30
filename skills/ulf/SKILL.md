@@ -1,11 +1,11 @@
 ---
 name: ulf
-description: Write, prove, debug and speed up .ulf programs. A .ulf file holds Python, JavaScript, C or C# code (or a mix) that the ulf compiler turns into one native program. Use when the user mentions ulf, when a task touches a `.ulf` file, or when code should be formally verified with `requires` / `ensures` / `invariant` rules.
+description: Write, prove, debug and speed up .ulf programs. A .ulf file holds Python, JavaScript, C, C# or Java code (or a mix) that the ulf compiler turns into one native program. Use when the user mentions ulf, when a task touches a `.ulf` file, or when code should be formally verified with `requires` / `ensures` / `invariant` rules.
 ---
 
 # ulf
 
-One or more `.ulf` files, sections in Python, JavaScript, C or C#, one native program. The code is a typed subset of each language.
+One or more `.ulf` files, sections in Python, JavaScript, C, C# or Java, one native program. The code is a typed subset of each language.
 ulf is an early version: if something is missing, the compiler says so with a line number. Trust its message over your memory.
 
 ## Work in this loop
@@ -71,17 +71,17 @@ Keep the old function, write the new one in another section, and run `ulf same -
 
 - **Often only overflow in the old function is in the way.** The answer then says so. Best: an `invariant` above its loop that rules overflow out. It is a comment, so
   the old code stays the same, and ulf proves it before using it. Otherwise add `--where-old-works` and tell the user that inputs which stop the old function were left out.
-- **`/` and `%` differ for negative numbers.** C, C# and JS round toward zero, Python's `//` rounds down: `-7 / 2` is `-3` in C, `-7 // 2` is `-4` in Python.
+- **`/` and `%` differ for negative numbers.** C, C#, Java and JS round toward zero, Python's `//` rounds down: `-7 / 2` is `-3` in C, `-7 // 2` is `-4` in Python.
 - **Python's `int` has 64 bits here, C's `int` 32.** So `ulf check` may warn about overflow in the new function for inputs the old one could never get. `ulf same` covers
   only inputs that fit the old types. Tell the user, and offer a `requires` with the old limits.
 
 ## The format
 
-- A line `use python`, `use js`, `use c` or `use csharp` starts a section. Functions can call functions in any section.
+- A line `use python`, `use js`, `use c`, `use csharp` or `use java` starts a section. Functions can call functions in any section.
 - Function parameters and results need types. Local variables get a type from their first value and keep it.
-- The main code is loose code (Python, JS, C#) or `int main(void)` (C).
+- The main code is loose code (Python, JS, C#), `int main(void)` (C) or `public static void main(String[] args)` (Java).
 - Conditions must be true or false, also in Python: write `if x != 0:`, not `if x:`. (C may use a number.)
-- Types and what works per language: [references/languages.md](references/languages.md). Read it before writing C or C#.
+- Types and what works per language: [references/languages.md](references/languages.md). Read it before writing C, C# or Java.
 
 ```text
 use python
@@ -135,13 +135,20 @@ More examples: [references/proofs.md](references/proofs.md).
 ## Tests
 
 - `ulf test --json FILE` runs functions called `test_...`. Give a test parameters and a `requires`, and ulf makes about 200 inputs and shows a simple one that fails.
-- `assert c, "text"` in Python, `assert(c)` with `<assert.h>` in C, `Debug.Assert(c)` in C#, `import assert from "node:assert"` in JS. `ulf check` tries to prove each one.
+- `assert c, "text"` in Python, `assert(c)` with `<assert.h>` in C, `Debug.Assert(c)` in C#, `assert c : "text";` in Java, `import assert from "node:assert"` in JS. `ulf check` tries to prove each one.
 - `ulf model --json FILE` tries every order of steps of a state machine: a type for the state, `start()`, functions that return the next state, `requires` as guard, rules as `always:` or `always_x` / `never_x` / `reach_x` functions. Exit 1: broken, with the shortest way. Exit 3: not finished, so claim nothing.
 - A passed test is not a proof. Say "tested with N inputs", and "proved" only for what `ulf check` proves.
 
+## Other commands
+
+- `ulf new app.ulf python` (`js`, `c`, `csharp`, `java`) starts a file.
+- `ulf build app.ulf -o app` makes a program, and writes `app.proof.json`. `ulf receipt app app.ulf` checks that the receipt is true for this program and source.
+- `--target linux-x64` builds for Linux, and `--lib --target browser` makes WebAssembly for a web page. Both need a linker that ulf does not bring; the build says what is missing.
+- `ulf doctor` shows what is installed. `ulf add blood`, `z3`, `python` or `node` gets a missing tool: ask the user first, it downloads.
+
 ## Command line
 
-`sys.argv`, `process.argv`, `int main(int argc, char **argv)`, C# `args`; end with `sys.exit(n)`, `process.exit(n)`, `exit(n)`, `Environment.Exit(n)`. Run with `ulf run FILE -- ARGUMENTS`.
+`sys.argv`, `process.argv`, `int main(int argc, char **argv)`, C# and Java `args`; end with `sys.exit(n)`, `process.exit(n)`, `exit(n)`, `Environment.Exit(n)`, `System.exit(n)`. Run with `ulf run FILE -- ARGUMENTS`.
 Check how many there are first. Rules cannot be about them: pass the values to a function with rules.
 
 ## Dictionaries and objects
@@ -250,6 +257,7 @@ A person can type any number: test it with `if` in the handler. `draw` cannot ch
 
 ## Never do this
 
-- Do not use packages in C or C#, inheritance, closures, databases or web servers: they do not exist in ulf yet. Tell the user instead of inventing syntax.
+- In Java: compare text with `equals`, use `LinkedHashMap` when you go over a map, `new ArrayList<>(List.of(...))` for a list that changes, and no lambdas, streams, interfaces, enums, JSON or requests.
+- Do not use packages in C, C# or Java, inheritance, closures, databases or web servers: they do not exist in ulf yet. Tell the user instead of inventing syntax.
 - Do not edit the output of `ulf emit`. It is for reading.
 - Do not install Python, Node, .NET or other compilers for ulf: it does not need them. `ulf doctor` shows what is missing and `ulf add` fixes it.

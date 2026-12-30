@@ -8,7 +8,7 @@ from .tree import N, UlfError, walk
 
 PY_ARGS, JS_ARGS, CS_ARGS = "argv__h0", "argv__h0", "args__h0"
 ARGS_WHY = "an argument of the program may not be UTF-8 text"
-LEAST = {0: 1, 1: 2, 2: 1, 3: 0}  # entries that are always there: the name of the program, in JavaScript two times, in C# never
+LEAST = {0: 1, 1: 2, 2: 1, 3: 0, 4: 0}  # entries that are always there: the name of the program, in JavaScript two times, in C# and Java never
 MOST = 2147483647  # the runtime stops above this
 END = (1 << 63) - 1
 
@@ -107,7 +107,7 @@ fn ulf_arg_text(d: std.bytes.Bytes, i: u64, line: i64) -> str needs { std.sys.St
 /// u is the language: in Python and C the name of the program comes first, in JavaScript it is there two times (Node has its own name and the script).
 fn ulf_in_args(u: i64, line: i64) -> Vec<str> needs { std.sys.Stdio, std.sys.Env } {
     let out: Vec<str> = []
-    if u != 3i64 {
+    if u < 3i64 {
         let name: std.bytes.Bytes = std.sys.Env.arg0_bytes() ?? std.bytes.Bytes.new()
         out.push(ulf_arg_text(name, 0u64, line))
         if u == 1i64 { out.push(ulf_arg_text(name, 0u64, line)) }

@@ -12,6 +12,7 @@ from .iolib import FILES, ODD
 from .netlib import CLIENT, NETS, STILL, NetTypes
 from .pkglib import JS, PKGS, PY, PkgTypes, inside_only
 from .textlib import CODE, INPUT, TEXT
+from .javalower import JavaTypes
 from .tree import BITS, DROPPED, FLOATS, HAS, INTS, N, KEYS, OPTIONS, RANGE, VALUE, UlfError, bare, composite, held, is_fit, is_opt, key_name, looser, optional, parts, plain, tname, walk
 from .uilib import UIS, check as check_ui
 
@@ -27,6 +28,9 @@ METHODS = {
     "csharp": {("ToUpperInvariant", 0): "upper", ("ToLowerInvariant", 0): "lower", ("Trim", 0): "strip", ("Contains", 1): "has", ("StartsWith", 1): "starts",
                ("EndsWith", 1): "ends", ("IndexOf", 1): "find", ("Replace", 2): "replace", ("Split", 1): "split", ("Substring", 1): "sub", ("Substring", 2): "sub",
                ("ToCharArray", 0): "units"},
+    "java": {("toUpperCase", 0): "upper", ("toLowerCase", 0): "lower", ("strip", 0): "strip", ("trim", 0): "trim", ("contains", 1): "has", ("startsWith", 1): "starts",
+             ("endsWith", 1): "ends", ("indexOf", 1): "find", ("charAt", 1): "unit", ("replace", 2): "replace", ("substring", 1): "jpart", ("substring", 2): "jpart",
+             ("repeat", 1): "times", ("split", 1): "jsplit", ("toCharArray", 0): "units"},
     "c": {},
 }
 CHANGING = ("add_header", "ParseAdd", "set", "delete", "clear", "pop", "Add", "Remove", "Clear")  # functions of a dictionary that change it
@@ -130,7 +134,7 @@ class LFunc:
 from .together import Together  # noqa: E402  (it uses X and expressions from above)
 
 
-class Lower(PkgTypes, NetTypes, Together, Fits):
+class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
     caught_as = {}  # {name of a caught error: the kinds its handler names}
 
     def __init__(self, funcs, top, types):
@@ -198,9 +202,11 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             elif n.k == "del":
                 ch.add(base(n.target))
                 cut.add(base(n.target))
-            elif n.k == "method" and n.name in CHANGING:
+            elif n.k == "method" and (n.name in CHANGING or getattr(n, "alters", False)):
                 ch.add(base(n.obj))
-                if n.name not in ("set", "Add"):
+                if n.name == "add" and n.obj.k == "var":
+                    gr.add(n.obj.name)
+                if n.name not in ("set", "Add", "put", "merge", "putIfAbsent"):
                     cut.add(base(n.obj))
             for fn, args in self.callees(n):
                 for i, a in enumerate(args):
@@ -309,7 +315,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         """For code outside functions: no variables at all."""
         self.lang, self.vars, self.ready = lang, {}, set()
         self.params, self.refs, self.alias, self.lent, self.moved, self.loop_ready, self.pairs, self.constants = set(), (), {}, set(), {}, [], {}, {}
-        self.sure, self.gone, self.written, self.hoist = set(), set(), set(), None
+        self.sure, self.gone, self.written, self.hoist, self.kept = set(), set(), set(), None, set()
 
     def function(self, f, top=False):
         self.lang, self.ret, self.is_top = f.lang, f.ret, top
@@ -321,6 +327,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         self.alias, self.lent, self.moved, self.loop_ready, self.pairs, self.hoist = {}, set(), {}, [], {}, None
         self.sure = set()  # places that surely have a value here, although their type says they may have none
         self.gone = set()  # variables that were moved at any time
+        self.kept = set()  # Java: variables with a list or map that cannot change
         if len(self.params) != len(f.params):
             raise UlfError("two parameters have the same name", f.line, "name")
         self.written = {n.name for n in walk(f.body) if n.k in ("assign", "range", "each")}
@@ -516,6 +523,9 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         a, none = (e.b, e.a) if e.a.k == "null" else (e.a, e.b)
         if a.k == "null":
             self.bad("both sides are empty", e.line)
+        if self.lang == "java" and a.k == "method" and a.name == "get" and self.is_dict(a.obj):  # map.get(key) == null
+            has = self.dict_has(a.obj, a.args[0], e.line)
+            return has if e.op == "!=" else X("not", "bool", has, line=e.line)
         x = self.raw(a)
         if not is_opt(x.ty):
             if x.ty in ("void", "err", "file"):
@@ -562,7 +572,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if x.ty == "str" and self.lang == "python":  # the text goes to stderr
             code.v = 1
             return [S("print", s.line, parts=[self.show(s.value, True), "\n"], err=True), S("exit", s.line, x=code)]
-        return [S("exit", s.line, x=self.conv(self.own(s.value, "i32" if self.lang in ("c", "csharp") else "i64", "the exit code"), "i64"))]
+        return [S("exit", s.line, x=self.conv(self.own(s.value, "i32" if self.lang in ("c", "csharp", "java") else "i64", "the exit code"), "i64"))]
 
     def s_halt(self, s):
         """What a failed assert does."""
@@ -650,7 +660,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if cut:
             return cut
         if s.value.k == "null" and not s.ty and s.name not in self.vars:
-            self.bad("ulf must know what this can be later. Write its type, like: " + {"python": "name: str | None = None", "js": "let name: string | null = null"}.get(self.lang, "string? name = null"), s.line)
+            self.bad("ulf must know what this can be later. Write its type, like: " + {"python": "name: str | None = None", "js": "let name: string | null = null", "java": "String name = null"}.get(self.lang, "string? name = null"), s.line)
         want = s.ty or self.vars.get(s.name) or self.expr(s.value, None).ty
         if want == "void":
             self.bad("this function returns nothing, so there is no value to store", s.line)
@@ -658,6 +668,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if want == "err":
             self.no("a second name for an error", s.line)
         x = self.borrow(s, want) or self.own(s.value, want, f"'{s.name}'")
+        if self.lang == "java":
+            self.keep(s)
         self.ready.add(s.name)
         self.forget(s.name)
         if self.given(x):
@@ -898,13 +910,17 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             f = source.name if source.k == "method" else source.f
             if f in ("keys", "values", "items", "entries", "Keys", "Values") and self.is_dict(source.obj):
                 what, d = {"entries": "items"}.get(f, f.lower()), source.obj
-        if not what and self.is_dict(d):
+        if not what and self.lang != "java" and self.is_dict(d):
             what = "keys" if self.lang == "python" else "items"
         if what:
             return self.each_key(s, what, d, first, numbered)
         if first and not numbered:
             self.no("two loop variables here", ln)
         x = self.expr(source, None)
+        if x.ty == "str" and self.lang == "java":
+            self.no("for over text (write: for (char c : text.toCharArray()))", ln)
+        if self.lang == "java" and what is None and x.ty.startswith("dict"):
+            self.no("for over a map (use entrySet(), keySet() or values())", ln)
         if x.ty == "str" and self.lang != "c":  # going over text gives its characters
             x = self.text("units" if self.lang == "csharp" else "chars", [x], ln)
         if x.op != "var":
@@ -921,8 +937,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if composite(el) and not self.free(el) and x.op in ("dvals", "dgetor"):
             self.no("looping over these (they are second names for objects inside a dictionary), which", ln)
         self.lend(s, s.name, root, el)
-        if self.lang == "csharp" and root in self.touches(s.body)[0]:
-            self.no(f"changing '{root}' while looping over it (C# stops there too)", ln)
+        if self.lang in ("csharp", "java") and root in self.touches(s.body)[0]:
+            self.no(f"changing '{root}' while looping over it" + (" (C# stops there too)" if self.lang == "csharp" else " (loop over the positions)"), ln)
         if any(n.k == "assign" and n.name == s.xs for n in walk(s.body)):
             self.no(f"replacing '{s.xs}' while looping over it", ln)
         if getattr(s, "ty", None) not in (None, el, plain(el)):
@@ -949,7 +965,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         def near(e):  # two different fields of one object do not touch each other
             return base(e) == root and all(a is None or b is None or a == b for a, b in list(zip(path(e), path(source)))[:1])
         for n in walk(body):
-            e = n.target if n.k in ("set", "del") else n.obj if n.k in ("append", "push") and getattr(n, "obj", None) or n.k == "method" and n.name in CHANGING else None
+            e = n.target if n.k in ("set", "del") else n.obj if n.k in ("append", "push") and getattr(n, "obj", None) or n.k == "method" and (n.name in CHANGING or getattr(n, "alters", False)) else None
             if e is not None and near(e) or n.k in ("setidx", "append", "push") and n.name == root:
                 return True
             if any(i in self.changes[fn] and near(a) for fn, args in self.callees(n) for i, a in enumerate(args)):
@@ -970,6 +986,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
     def each_key(self, s, what, d, first, numbered):
         """Going over a dictionary: over the places that are in use now, in this language's order."""
         ln, before = s.line, []
+        self.in_order(ln)
         if numbered:
             self.no("enumerate over a dictionary", ln)
         x = self.expr(d, None)
@@ -988,7 +1005,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             if steps and (base(n.target) if n.k == "set" else n.name) == root and len(steps) <= len(whole) and all(a is None or b is None or a == b for a, b in zip(steps, whole)):
                 self.no("replacing a dictionary while looping over it", ln)
         if what == "items" and not first:
-            if self.lang != "csharp":
+            if self.lang not in ("csharp", "java"):
                 self.no("a pair in one variable (write two loop variables)", ln)
             first, value = self.hide(s.name, k), self.hide(s.name, plain(el))
             self.ready -= {first, value}
@@ -1029,6 +1046,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             return [S("return", s.line, x=None)]
         if self.ret == "void":
             self.bad("this function returns a value but has no return type", s.line)
+        if self.lang == "java":
+            self.keep(s)
         if s.value.k == "var" and composite(self.ret) and not self.free(self.ret) and self.vars.get(s.value.name) == self.ret:
             if s.value.name in self.params:
                 self.no(f"returning {'an' if self.kind(self.ret) == 'object' else 'a'} {self.kind(self.ret)} parameter", s.line)
@@ -1092,6 +1111,10 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
 
     def s_expr(self, s):
         e = s.e
+        if self.lang == "java":
+            got = self.java_stmt(s, e)
+            if got is not None:
+                return got
         if self.packs and self.pk_type(e):
             x = self.expr(e, None)
             return [S("expr", s.line, x=self.pk_to(x, ("void",), "void") if x.op == "input" else x)]
@@ -1148,6 +1171,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             self.bad(f"{why} is text, but this is a number", node.line)
         if node.k == "cast" and node.ty == "target":
             x = self.expr(node.a, want)
+            if self.lang == "java" and x.ty == "str" == want:  # s += 1
+                return x
             if self.lang == "csharp" and x.ty in FLOATS and want in RANGE:
                 self.bad(f"{why} is {self.t(want)}, so it cannot take a {self.t(x.ty)}", node.line)
             return self.cast(x, want, node.line)
@@ -1170,6 +1195,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             self.take(x, why, node.line)
             return self.widen(x, want)
         if is_opt(want) and not is_opt(x.ty):
+            if self.lang == "java":
+                self.boxed(x, held(want), node.line)
             return self.some(self.own(node, held(want), why), want)
         if is_opt(x.ty) and not is_opt(want):
             self.empty(x.ty, node.line)
@@ -1181,7 +1208,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             tip = " (write it as a float, like 3.0 or float(x))"
         elif self.lang == "python" and (x.ty, want) == ("f64", "i64"):
             tip = " (give the variable a float starting value)"
-        elif self.lang == "csharp" and x.ty in BITS and want in BITS or self.lang == "csharp" and x.ty in FLOATS:
+        elif self.lang in ("csharp", "java") and x.ty in BITS and want in BITS or self.lang in ("csharp", "java") and x.ty in FLOATS and want in BITS or self.lang == "csharp" and x.ty in FLOATS:
             tip = f" (add a cast: ({b})value)"
         self.bad(f"{why} is {b}, but this value is {a}{tip}", node.line)
 
@@ -1194,6 +1221,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         So the old name must not be used any more, unless nobody could see a difference."""
         if x.ty == "err":
             self.no("storing an error", line)
+        if self.kept and x.op == "var" and x.a_name in self.kept:
+            self.not_kept(line)
         if x.op == "field" and x.f == VALUE and x.a[0].op == "var":
             x = x.a[0]
         if self.free(x.ty) or not is_place(x) and x.op not in ("dgetor", "dvals"):
@@ -1222,7 +1251,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             if a in RANGE and want in INTS:
                 return RANGE[want][0] <= RANGE[a][0] and RANGE[a][1] <= RANGE[want][1]
             return (a, want) == ("f32", "f64")
-        return False
+        return self.lang == "java" and self.java_allowed(x, want)
 
     def cast(self, x, to, line):
         """An explicit conversion, as this language does it."""
@@ -1241,8 +1270,10 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             return self.conv(X("cond", "i32", x, one, zero, line=line), to)
         if to not in RANGE and to not in FLOATS or x.ty not in RANGE and x.ty not in FLOATS:
             self.bad(f"cannot turn {self.t(x.ty)} into {self.t(to)}", line)
+        if x.ty in FLOATS and to in RANGE and self.lang == "java" and BITS[to] < 32:  # (byte) 300.5 goes through int
+            return self.conv(self.conv(x, "i32", "sat"), to)
         if x.ty in FLOATS and to in RANGE:
-            return self.conv(x, to, "sat" if self.lang == "csharp" else "fit")
+            return self.conv(x, to, "sat" if self.lang in ("csharp", "java") else "fit")
         return self.conv(x, to)
 
     def expr(self, e, want):
@@ -1267,7 +1298,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         return x
 
     def promote(self, x):
-        return self.conv(x, "i32") if self.lang in ("c", "csharp") and BITS.get(x.ty, 64) < 32 and x.ty != "f32" else x
+        return self.conv(x, "i32") if self.lang in ("c", "csharp", "java") and BITS.get(x.ty, 64) < 32 and x.ty != "f32" else x
 
     def same(self, a, b, line):
         """Bring two numbers to the type this language would calculate in."""
@@ -1299,13 +1330,15 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         return self.conv(a, to), self.conv(b, to)
 
     def fold(self, x):
-        """C# works out constants while compiling, and a constant int may become uint, byte and so on."""
-        if self.lang != "csharp" or any(i.op != "const" or i.ty in FLOATS or i.ty == "str" for i in x.a):
+        """C# and Java work out constants while compiling, and a constant int may become a byte and so on."""
+        if self.lang not in ("csharp", "java") or any(i.op != "const" or i.ty in FLOATS or i.ty == "str" for i in x.a):
             return x
         a, b = x.a[0].v, x.a[-1].v
         if x.op == "cmp":
             v = {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b, "==": a == b, "!=": a != b}[x.rel]
             return X("const", "bool", v=v, line=x.line)
+        if x.sym in "/%" and b == 0 and self.lang == "java":  # Java compiles this, and stops when it gets there
+            return x
         if x.sym in "/%" and b == 0:
             self.bad("this divides by zero", x.line)
         if x.sym in ("/", "%"):
@@ -1315,15 +1348,15 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             v = {"+": a + b, "-": a - b, "*": a * b, "&": a & b, "|": a | b, "^": a ^ b,
                  "<<": a << b if x.op == "shift" else 0, ">>": a >> b if x.op == "shift" else 0}[x.sym]
         lo, hi = RANGE[x.ty]
-        if x.op == "shift":
+        if x.op == "shift" or self.lang == "java":
             v = (v - lo) % (hi - lo + 1) + lo
         if not lo <= v <= hi:
             self.bad(f"this constant is too big for {self.t(x.ty)}", x.line)
         return X("const", x.ty, v=v, line=x.line)
 
     def mode(self, ty):
-        """Overflow: C# wraps, C wraps only unsigned numbers. Everything else stops the program."""
-        return "wrap" if self.lang == "csharp" or self.lang == "c" and ty[0] == "u" else "trap"
+        """Overflow: C# and Java wrap, C wraps only unsigned numbers. Everything else stops the program."""
+        return "wrap" if self.lang in ("csharp", "java") or self.lang == "c" and ty[0] == "u" else "trap"
 
     def e_int(self, e, want):
         lo, hi = RANGE[e.ty]
@@ -1348,7 +1381,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if e.name in self.constants:
             return X("const", ty, v=self.constants[e.name].v, line=e.line)
         if e.name in self.pairs:
-            self.no("using a key-value pair as one value (use .Key and .Value)", e.line)
+            self.no("using a key-value pair as one value (use " + ("getKey() and getValue()" if self.lang == "java" else ".Key and .Value") + ")", e.line)
         if e.name == "result" and self.in_ensures:
             return X("result", ty, line=e.line)
         if self.in_ensures and e.name in self.params and (self.old or not composite(ty) or e.name in self.written):
@@ -1363,6 +1396,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             x = self.conv(x, "i64")
         if x.ty == "u64" and self.lang == "csharp":
             self.bad("C# cannot negate a ulong", e.line)
+        if x.op == "const" and self.lang == "java":
+            return X("const", x.ty, v=x.v if x.v == RANGE[x.ty][0] else -x.v, line=e.line)
         if x.op == "const":
             return self.conv(X("const", x.ty, v=-x.v, line=e.line), x.ty) if RANGE[x.ty][0] <= -x.v <= RANGE[x.ty][1] else \
                 X("const", x.ty, v=-x.v % (1 << BITS[x.ty]), line=e.line)
@@ -1401,7 +1436,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
                 return self.text("times", [a, b] if a.ty == "str" else [b, a], ln, swap=a.ty != "str")
         a = self.num(e.a)
         if e.b.k == "one":
-            b = X("const", a.ty if a.ty in ("big",) else "i32" if self.lang in ("c", "csharp") else "i64", v=1, line=ln)
+            b = X("const", a.ty if a.ty in ("big",) else "i32" if self.lang in ("c", "csharp", "java") else "i64", v=1, line=ln)
         else:
             b = self.num(e.b)
         if e.op in ("<<", ">>", ">>>"):
@@ -1445,6 +1480,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             mid = "u32" if e.op == ">>>" else "i32"
             n = X("bits", mid, self.conv(b, mid), X("const", mid, v=31), sym="&", line=ln)
             return self.conv(X("shift", mid, self.conv(a, mid), n, sym=e.op[:2], line=ln), "i64")
+        if self.lang == "java":
+            return self.java_shift(e.op, a, b, ln)
         a, b = self.promote(a), self.promote(b)
         if b.ty not in ("i32", "u32") or self.lang == "csharp" and b.ty != "i32":
             self.bad("the shift amount must be an int (add a cast)", ln)
@@ -1464,6 +1501,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if "null" in (e.a.k, e.b.k) and e.op in ("==", "!="):
             return self.null_check(e)
         a, b = self.expr(e.a, None), self.expr(e.b, None)
+        if self.lang == "java":
+            a, b = self.java_cmp(e, a, b)
         if is_opt(a.ty) or is_opt(b.ty):
             return self.same_opt(e, a, b)
         if a.ty == b.ty and a.ty.startswith("rec:") and e.op in ("==", "!="):
@@ -1471,7 +1510,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if a.ty == b.ty and a.ty in ("str", "bool") and not (a.ty == "bool" and self.lang == "c"):
             if a.ty == "str" and self.lang == "c":
                 self.no("comparing text with == in C", e.line)
-            if e.op not in ("==", "!=") and a.ty == "str" and self.lang != "csharp":
+            if e.op not in ("==", "!=") and a.ty == "str" and self.lang not in ("csharp", "java"):
                 return X("cmp", "bool", self.text("cmp", [a, b], e.line), X("const", "i64", v=0, line=e.line), rel=e.op, line=e.line)
             if e.op not in ("==", "!="):
                 self.no(f"{e.op} on {self.t(a.ty)}", e.line)
@@ -1511,7 +1550,9 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             return X("cond", pack, c, t, f, line=e.line)
         if self.lang == "csharp" and c.op == t.op == f.op == "const" and t.ty == f.ty:
             return t if c.v else f
-        if t.ty != f.ty and self.lang in ("js", "c", "csharp") and {t.ty, f.ty} <= set(RANGE) | set(FLOATS):
+        if self.lang == "java":
+            t, f = self.java_choice(t, f)
+        if t.ty != f.ty and self.lang in ("js", "c", "csharp", "java") and {t.ty, f.ty} <= set(RANGE) | set(FLOATS):
             a, b = self.same(t, f, e.line)
             return X("cond", a.ty, c, a, b, line=e.line)
         if t.ty != f.ty:
@@ -1535,7 +1576,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             out.append(x)
         self.ordered(swap, out, line)
         x = X("text", TEXT[fn][1], *out, fn=fn, lang=CODE[self.lang], swap=swap, line=line)
-        if self.on and fn in ("toint", "tofloat") and self.lang in ("python", "csharp"):
+        if self.on and fn in ("toint", "tofloat") and self.lang in ("python", "csharp", "java"):
             x.throws, x.fits = self.kinds.raised(fn, self.lang), "i64"
         return x
 
@@ -1572,7 +1613,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         word = "None" if self.lang == "python" else "undefined" if getattr(e, "undef", False) else "null"
         if not want or not is_opt(want) or self.lang == "js" and (want[10] == "1") != (word == "undefined"):
             self.bad(f"{word} does not fit here" + (f": this is {self.t(want)}" if want else "") + ". A value that can be empty needs a type like " +
-                     {"python": "str | None", "js": f"string | {word}"}.get(self.lang, "string?"), e.line)
+                     {"python": "str | None", "js": f"string | {word}", "java": "Integer, or String (then compare it with null somewhere in the function)"}.get(self.lang, "string?"), e.line)
         return self.none(want, e.line)
 
     def e_anon(self, e, want): self.no("new { } here (it works inside JsonSerializer.Serialize)", e.line)
@@ -1710,12 +1751,13 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             return self.json_read(e, want)
         if e.fn == "jput":
             return self.json_write(e)
-        if e.fn == "line" and want and is_opt(want) and self.lang == "csharp":  # string? line = Console.ReadLine()
-            line = X("input", "str", fn="line", lang=CODE[self.lang], line=e.line, why=None)
+        if e.fn == "line" and want and is_opt(want) and (self.lang == "csharp" or getattr(e, "maybe", False)):  # string? line = Console.ReadLine()
+            line = X("input", "str", fn="line", lang=CODE[self.lang], line=e.line, why=None, scan=False)
             return X("cond", want, X("input", "bool", fn="more", lang=CODE[self.lang], line=e.line), self.some(line, want), self.none(want, e.line), line=e.line)
         if e.fn == "argcut":
             return X("input", "list[str]", self.expr(e.args[0], None), *[self.own(a, "i64", "a position") for a in e.args[1:]], fn=e.fn, lang=CODE[self.lang], line=e.line)
         x = X("input", INPUT[e.fn][0], *[self.show(a) for a in e.args], fn=e.fn, lang=CODE[self.lang], line=e.line)
+        x.scan = self.lang == "java" and e.fn == "line" and not e.maybe
         return self.conv(x, "i32") if e.fn == "byte" else x
 
     def e_in(self, e, want):
@@ -1743,6 +1785,10 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         x, ln = self.expr(e.obj, None), e.line
         if is_opt(x.ty):
             self.empty(x.ty, ln)
+        if self.lang == "java":
+            got = self.java_method(e, x, want)
+            if got is not None:
+                return got
         if x.ty.startswith("rec:"):
             name = f"{x.ty[4:]}__dot_{e.name}"
             if name not in self.funcs:
@@ -1768,10 +1814,10 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             self.no(f"{e.name} with the computer's own language rules (add StringComparison.Ordinal), which", ln)
         if fn == "split" and self.lang == "js" and vals[0].op == "const" and vals[0].v == "":
             return self.text("jschars", [x], ln)
-        if fn in ("cut", "sub", "jssub") and len(vals) == 1:
+        if fn in ("cut", "sub", "jssub", "jpart") and len(vals) == 1:
             vals.append(X("const", "i64", v=END, line=ln))
         r = self.text(fn, [x] + vals, ln)
-        return self.conv(r, "i32", "fit") if self.lang == "csharp" and r.ty == "i64" else self.conv(r, "i64") if fn == "unit" else r
+        return self.conv(r, "i32", "fit") if self.lang in ("csharp", "java") and r.ty == "i64" else self.conv(r, "i64") if fn == "unit" and self.lang == "js" else r
 
     def e_ordinal(self, e, want): self.no("StringComparison here", e.line)
 
@@ -1795,11 +1841,15 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         named = e.obj.k == "var" and not self.at_start(e.obj.name) and not is_opt(self.vars.get(e.obj.name, ""))
         ty = plain(self.use(e.obj.name, e.line)) if named else self.expr(e.obj, None).ty
         if ty.startswith("dict"):
+            if self.lang == "java":
+                self.bad("a map has no [ ] (write get(key) and put(key, value))", e.line)
             if self.lang == "js":
                 self.bad("a Map has no [ ] (write .get(key) and .set(key, value))", e.line)
             return self.dict_get(e.obj, e.i, None, e.line)
         if is_opt(ty):
             self.empty(ty, e.line)
+        if ty == "str" and self.lang == "java":
+            self.bad("text has no [ ] (write charAt(i))", e.line)
         if ty == "str":
             fn = {"c": "byte", "csharp": "unit"}.get(self.lang, "at")
             return self.text(fn, [self.expr(e.obj, None), self.position(e.i)], e.line)
@@ -1821,7 +1871,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         word = getattr(e, "f", None)
         if ty.startswith("rec:") and word:
             return self.e_field(N("field", e.line, obj=e.a, f=word), want)
-        if word and word != ({"js": "size", "csharp": "Count"}[self.lang] if ty.startswith("dict") else {"js": "length", "csharp": word}[self.lang]):
+        if word and word != ({"js": "size", "csharp": "Count", "java": "size"}[self.lang] if ty.startswith("dict") else {"js": "length", "csharp": word, "java": word if ty[:4] == "list" else "length"}[self.lang]):
             self.bad(f"{self.t(ty)} has no .{word}", e.line)
         if ty == "str":
             x = self.text("len", [self.expr(e.a, None)], e.line)
@@ -1831,7 +1881,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             x = X("len", "i64", a_name=e.a.name, line=e.line)
         else:
             x = X("size", "i64", self.expr(e.a, None), line=e.line)
-        return self.conv(x, "i32", "fit") if self.lang == "csharp" else x
+        return self.conv(x, "i32", "fit") if self.lang in ("csharp", "java") else x
 
     def e_list(self, e, want):
         want = getattr(e, "ty", None) or (held(want) if want and is_opt(want) else want)
@@ -1842,6 +1892,9 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
             el = "f64" if tys == {"i64", "f64"} and self.lang == "js" else tys.pop() if len(tys) == 1 else None
         if el is None or el == "void":
             self.bad("this list needs an item type, like list[int]" if self.lang == "python" else "this list needs an item type, like int[]", e.line)
+        if getattr(e, "boxed", False):
+            for i in e.items:
+                self.boxed(self.expr(i, el), el, i.line)
         return X("list", f"list[{el}]", *[self.own(i, el, "a list item") for i in e.items], line=e.line)
 
     def e_carray(self, e, want):
@@ -1876,6 +1929,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
 
     def show(self, e, log=False):
         x = self.expr(e, None)
+        if self.lang == "java":
+            return self.java_show(e, x)
         if x.ty == "str":
             return x
         if x.ty in PKGS:
@@ -1972,7 +2027,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if e.f == "Value" and self.lang == "csharp" and is_opt(self.raw(e.obj).ty) and not composite(held(self.raw(e.obj).ty)):
             return x if not is_opt(x.ty) else X("must", held(x.ty), x, line=e.line)
         if x.ty == "err":
-            if (self.lang, e.f) in (("js", "message"), ("csharp", "Message")):
+            if (self.lang, e.f) in (("js", "message"), ("csharp", "Message"), ("java", "Message")):
                 return X("errtext", "str", x, js=False, line=e.line)
             if (self.lang, e.f) == ("js", "name"):
                 return X("errname", "str", x, line=e.line)
@@ -2027,6 +2082,11 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         rest, args = getattr(e, "rest", None), e.args
         if rest == "zero" and len(args) == 1 and args[0].k == "int" and args[0].v == 0 and not e.kw:
             args = []
+        if self.lang == "java":
+            if len(args) != len(s.made or ()):
+                self.bad(f"new {name}(...) takes {len(s.made or ())} value(s), but got {len(args)}", ln)
+            e = N("make", ln, kw=list(zip(s.made or (), args)))
+            args, rest = [], "default"
         if self.lang == "csharp" and args and not getattr(s, "by_place", False) or self.lang == "csharp" and not args and getattr(s, "by_place", False):
             self.bad(f"write new {name} {{ Field = value }}" if args else f"give {name} its values in ( )", ln)
         if args and s.typed:
@@ -2049,7 +2109,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
                 if default is None and t[:11] == "rec:opt__h1":  # x?: T
                     seen[f] = self.none(t, ln)
                     continue
-                if default is None and (rest is None or rest == "default" and not is_opt(t) and (composite(t) and not self.by_value(t) or plain(t) == "str") or getattr(s, "by_place", False)):
+                if default is None and (rest is None or rest == "default" and not is_opt(t) and (composite(t) and not self.by_value(t) or plain(t) == "str") or getattr(s, "by_place", False) and s.lang != "java"):
                     self.bad(f"{name} needs a value for '{f}'", ln)
                 seen[f] = self.own(default, t, f"'{f}'") if default is not None else self.nothing(t, ln)
         return self.built(X("make", ty, *[seen[f] for f, _, _ in s.fields], line=ln), ln)
@@ -2077,10 +2137,12 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
 
     def equal(self, a, b, yes, ln):
         s = self.types[a.ty[4:]]
+        if self.lang == "java" and not s.record:
+            self.no("comparing objects of a class with equals (compare their fields, or make it a record)", ln)
         if s.typed or self.lang in ("js", "c") or self.lang == "csharp" and not getattr(s, "by_place", False):
             self.no("comparing whole objects (compare their fields)", ln)
         if any(composite(t) or plain(t) in FLOATS for _, t, _ in s.fields) or not is_place(a) or not is_place(b):
-            self.no("comparing these with == (compare their fields), which", ln)
+            self.no("comparing these with " + ("equals (records work when both are in variables, and have no double, float, list or object inside)" if self.lang == "java" else "== (compare their fields)") + ", which", ln)
         out = None
         for f, t, _ in s.fields:
             c = X("cmp", "bool", X("field", t, a, f=f, line=ln), X("field", t, b, f=f, line=ln), rel="==", line=ln)
@@ -2104,7 +2166,7 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
         if k not in KEYS or v == "void":
             self.no(f"a dictionary with keys of type {self.t(k)}", ln)
         return X("dict", f"dict[{k},{v}]", *[self.own(i, v if n % 2 else k, "a value" if n % 2 else "a key") for n, i in enumerate(items)],
-                 adds=self.lang == "csharp" and getattr(e, "adds", False), lang=CODE[self.lang], line=ln)
+                 adds=self.lang in ("csharp", "java") and getattr(e, "adds", False), lang=CODE[self.lang], line=ln)
 
     def dict_get(self, d, key, default, ln):
         x = self.expr(d, None)
@@ -2129,6 +2191,8 @@ class Lower(PkgTypes, NetTypes, Together, Fits):
     def dict_method(self, e, x, want):
         n, ln, a = len(e.args), e.line, e.args
         k, el = parts(x.ty)
+        if self.lang == "java":
+            return self.java_map(e, x, want)
         op = (self.lang, e.name, n)
         if op in (("js", "get", 1), ("python", "get", 2), ("csharp", "GetValueOrDefault", 2)):
             if n == 1 and want and is_opt(want) and plain(held(want)) == plain(el) and want[10] == "1":  # const v: int | undefined = map.get(key)
