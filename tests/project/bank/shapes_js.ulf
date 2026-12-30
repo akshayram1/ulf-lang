@@ -1,0 +1,5 @@
+use js
+export interface Point { x: int; y: int }
+export type Line = { a: Point, b: Point }
+export function wide(l: Line): int { return l.b.x - l.a.x }
+export function shift(p: Point, n: int): void { p.x += n }

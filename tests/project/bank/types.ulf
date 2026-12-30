@@ -1,0 +1,17 @@
+use python
+from dataclasses import dataclass, field
+
+@dataclass
+class Account:
+    owner: str
+    cents: int = 0
+    log: list[int] = field(default_factory=list)
+
+    # requires: amount > 0 and self.cents + amount < 1000000000
+    # ensures: self.cents == old(self.cents) + amount
+    def deposit(self, amount: int) -> None:
+        self.cents += amount
+        self.log.append(amount)
+
+def rich(a: Account) -> bool:
+    return a.cents > 100

@@ -1,0 +1,9 @@
+use python
+
+# requires: a >= 0 and a <= 1000
+# requires: b >= 0 and b <= 1000
+# ensures: result == a + b
+def add(a: int, b: int) -> int:
+    return a + b
+
+print(add(5, 3))

@@ -1,0 +1,84 @@
+use python
+import sys
+
+# ensures: len(result) == len(s) + 2
+def quote(s: str) -> str:
+    return "<" + s + ">"
+
+def vowels(s: str) -> int:
+    n = 0
+    for c in s:
+        if c in "aeiou":
+            n += 1
+    return n
+
+def palindrome(s: str) -> bool:
+    i = 0
+    j = len(s) - 1
+    while i < j:
+        if s[i] != s[j]:
+            return False
+        i += 1
+        j -= 1
+    return True
+
+def caesar(s: str, k: int) -> str:
+    out = ""
+    for i in range(len(s)):
+        c = s[i]
+        if c >= "a" and c <= "z":
+            c = chr((ord(c) - 97 + k) % 26 + 97)
+        out += c
+    return out
+
+def ask() -> int:
+    return int(input("number? "))
+
+name = input()
+print(quote(name), len(name), quote("héllo 😀 日本"), len("héllo 😀 日本"))
+a = ask()
+b = ask()
+print(a + b, "sum")
+s = "héllo 😀 日本"
+print(s[0], s[1], s[-1], s[6], s[1:4], s[-2:], s[:3], s[4:2], s[100:], s[::-1], s[-100:2])
+for c in s:
+    print(c, ord(c), end="|")
+print()
+print(vowels("the quick brown fox"), palindrome("racecar"), palindrome("été"), palindrome("ab"), palindrome(""))
+print(caesar("hello, world", 3), caesar("khoor, zruog", -3))
+print("  \t padded\n ".strip() + ".", "\u00a0\u2003x\x1c\x85".strip() + ".", "abc".upper(), "ABC def".lower())
+words = "  the cat  sat on the mat ".split()
+print(len(words), words[0], words[-1], "-".join(words), "cat" in words, "dog" in words, "dog" not in words)
+parts = "a,b,,c,".split(",")
+print(len(parts), parts[2] == "", "|".join(parts), "x".split(",")[0], "a--b--c".split("--")[2])
+print("banana".find("an"), "banana".find("x"), "héé😀z".find("z"), "banana".count("an"), "aaaa".count("aa"), "banana".find(""))
+print("banana".startswith("ban"), "banana".endswith("na"), "banana".endswith("x"), "banana".replace("an", "AN"), "banana".replace("a", ""), "a$b".replace("$", "$$"))
+print("abc" < "abd", "abc" < "ab", "Z" < "a", "é" > "z", "\uffff" < "😀", "a" <= "a", "b" >= "c", "abc" == "abc", "abc" != "abd")
+print(int("  42 "), int("-7"), int("+5"), int("1_000"), int("-9223372036854775808"), float("1.5"), float(" -2e3 "), float(".5"), float("5."), float("1_0.5"), float("1e-7"))
+print(float("inf"), float("-Infinity"), float("nan"), float("0.1") + float("0.2"), float("123456789012345678"), float("-0"))
+print("ab" * 3, 3 * "xy", "z" * 0 + "!", "z" * -2 + "!")
+print("123".isdigit(), "12a".isdigit(), "".isdigit(), "abc".isalpha(), "ab1".isalpha(), " \t\n".isspace(), "".isspace())
+print("a", "b", sep="-", end=";\n")
+names = ["zoe", "adam"]
+names.append("eve")
+names[0] = names[1] + "!"
+copy = names[0]
+names[0] = "changed"
+for n in names:
+    print(n, end=" ")
+print(copy, len(names), len("a b c".split()), ["x", "y"][1])
+line = ""
+for i in range(5):
+    line += str(i) + ","
+line = line + line
+print(line, len(line))
+rest = sys.stdin.read()
+rows = rest.split("\n")
+print(len(rows), len(rest))
+for r in rows:
+    if r != "":
+        print("[" + r + "]", len(r))
+t = "x"
+u = t
+t += "y"
+print(t, u, list("añb")[1], len(list("añb")))

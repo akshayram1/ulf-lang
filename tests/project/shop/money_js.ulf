@@ -1,0 +1,11 @@
+use js
+import { FEE } from "../config_js.ulf";
+export const RATE = 20;
+
+// requires: price >= 0 && price <= 100000 && count >= 0 && count <= 100
+// ensures: result == price * count
+export function total(price: int, count: int): int { return price * count; }
+
+export function tax(amount: int): int { return helper(amount) + FEE; }
+
+function helper(x: int): int { return x * RATE; }

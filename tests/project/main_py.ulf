@@ -1,0 +1,18 @@
+use python
+import math
+import config
+from shop.money import total, tax as vat
+from shop import helpers
+
+LIMIT = 60 * 2
+label = "sum"
+
+# requires: n >= 0 and n <= 1000
+# ensures: result >= n
+def bill(n: int) -> int:
+    return total(n, 2) + config.FEE
+
+def helper(x: int) -> int:
+    return x + LIMIT
+
+print(label, bill(10), vat(1000), helpers.helper(5), helper(5), config.NAME, LIMIT, math.floor(2.5))

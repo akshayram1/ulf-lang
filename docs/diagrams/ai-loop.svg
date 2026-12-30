@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 640" width="1500" height="640" role="img" aria-label="AI writes code, ulf checks it, a failing input goes back to the AI until the rules are proved, then a person reads the rules." font-family="Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0D0D12"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E8301A"/></marker></defs>
+<rect width="1500" height="640" fill="#fff"/>
+<text x="60" y="78" font-size="44" fill="#0D0D12" font-weight="800" text-anchor="start">The AI proof loop</text>
+<rect x="60" y="230" width="270" height="160" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="195.0" y="291.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">You</text>
+<text x="195.0" y="321.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">say what you want</text>
+<text x="195.0" y="351.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">and agree the rules</text>
+<path d="M330 310H406" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
+<rect x="410" y="230" width="270" height="160" rx="14" fill="#2340FF" stroke="#0D0D12" stroke-width="3"/>
+<text x="545.0" y="291.0" font-size="28" fill="#fff" font-weight="700" text-anchor="middle">AI</text>
+<text x="545.0" y="321.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">writes the code</text>
+<text x="545.0" y="351.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">and fixes it</text>
+<path d="M680 310H756" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
+<rect x="760" y="230" width="290" height="160" rx="14" fill="#0D0D12" stroke="#0D0D12" stroke-width="3"/>
+<text x="905.0" y="291.0" font-size="28" fill="#fff" font-weight="700" text-anchor="middle">ulf check --json</text>
+<text x="905.0" y="321.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">tests the rules against</text>
+<text x="905.0" y="351.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">every allowed input</text>
+<path d="M1050 310H1126" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
+<rect x="1130" y="230" width="310" height="160" rx="14" fill="#00A352" stroke="#00A352" stroke-width="3"/>
+<text x="1285.0" y="291.0" font-size="28" fill="#fff" font-weight="700" text-anchor="middle">Proved</text>
+<text x="1285.0" y="321.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">you read the rules,</text>
+<text x="1285.0" y="351.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">then build</text>
+<path d="M905 390V500H545V394" fill="none" stroke="#E8301A" stroke-width="4" marker-end="url(#r)"/>
+<text x="725" y="538" font-size="23" fill="#E8301A" font-weight="700" text-anchor="middle">broken: a = -1, b = 0 gives result = -1</text>
+<text x="905" y="190" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">--since old.ulf: fails if the AI</text>
+<text x="905" y="218" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">removed or weakened a rule</text>
+</svg>

@@ -1,0 +1,71 @@
+use js
+// Asks an AI model a question, with the Claude API. Another model needs another address, other headers and other types.
+//   export ANTHROPIC_API_KEY=...     (never write a key into a file)
+//   echo "What is a prime number?" | ulf run examples/ask_ai.ulf
+import { readFileSync } from "node:fs"
+
+interface Block { type: string; text?: string }
+interface Usage { input_tokens: int; output_tokens: int }
+interface Answer { content: Block[]; usage: Usage }
+
+// Milliseconds to wait before the next try: 1000, 3000, 5000 and so on.
+// requires: tries >= 0 && tries <= 10
+// ensures: result >= 1000 && result <= 15000
+function pause(tries: int): int {
+  const ms = 1000 + 2000 * tries
+  if (ms > 15000) {
+    return 15000
+  }
+  return ms
+}
+
+// requires: status >= 0
+// ensures: result == (status == 429 || status >= 500)
+function tryAgain(status: int): boolean {
+  return status === 429 || status >= 500
+}
+
+async function ask(key: string, question: string): Promise<string> {
+  const url = process.env.AI_URL ?? "https://api.anthropic.com/v1/messages"
+  const model = process.env.AI_MODEL ?? "claude-opus-5-6"
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "anthropic-version": "2023-06-01", "x-api-key": key },
+        body: JSON.stringify({ model, max_tokens: 1000, messages: [{ role: "user", content: question }] }),
+        signal: AbortSignal.timeout(120000)
+      })
+      if (r.ok) {
+        const a = (await r.json()) as Answer
+        let text = ""
+        for (const b of a.content) {
+          if (b.text !== undefined) {
+            text += b.text
+          }
+        }
+        console.log(`(${a.usage.input_tokens} tokens in, ${a.usage.output_tokens} out)`)
+        return text
+      }
+      const why = await r.text()
+      if (!tryAgain(r.status)) {
+        return `The server refused (${r.status}): ${why}`
+      }
+      console.log(`The server is busy (${r.status})`)
+    } catch (e) {
+      console.log(`No answer: ${(e as Error).message}`)
+    }
+    if (i < 3) {
+      const ms = pause(i)
+      await new Promise(resolve => setTimeout(resolve, ms))
+    }
+  }
+  return "It did not work, try later"
+}
+
+const key = process.env.ANTHROPIC_API_KEY
+if (key === undefined) {
+  console.log("Set ANTHROPIC_API_KEY first")
+} else {
+  console.log(await ask(key, readFileSync(0, "utf8").trim()))
+}

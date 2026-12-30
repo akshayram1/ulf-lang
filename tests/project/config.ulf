@@ -1,0 +1,4 @@
+use python
+FEE = 5
+NAME = "shop" + "!"
+RATE = 20

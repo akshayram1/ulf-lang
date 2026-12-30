@@ -1,0 +1,20 @@
+use js
+function mandel(size: int, limit: int): int {
+  let total = 0
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const cx = px * 3.0 / size - 2.0
+      const cy = py * 3.0 / size - 1.5
+      let x = 0.0, y = 0.0, n = 0
+      while (n < limit && x * x + y * y <= 4.0) {
+        const t = x * x - y * y + cx
+        y = 2.0 * x * y + cy
+        x = t
+        n++
+      }
+      total += n
+    }
+  }
+  return total
+}
+console.log(mandel(900, 200))

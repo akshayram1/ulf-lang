@@ -1,0 +1,72 @@
+use c
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <limits.h>
+#include <math.h>
+#define LIMIT 10
+#define NEG -3 // a comment
+
+int add(int a, int b);
+static unsigned long long mix(unsigned char a, short b, unsigned int c, long d) {
+    return a + b + c + d;
+}
+void change(int *xs, size_t n) {
+    for (size_t i = 0; i < n; i++) xs[i] *= 2;
+}
+double mean(const double xs[], int n) {
+    double t = 0;
+    for (int i = 0; i < n; ++i) t += xs[i];
+    return t / n;
+}
+int add(int a, int b) { return a + b; }
+
+int main(void) {
+    signed char sc = -128; unsigned char uc = 255; char ch = 'A';
+    short sh = SHRT_MIN; unsigned short us = 65535;
+    int i = INT_MIN; unsigned int ui = UINT_MAX;
+    long l = LONG_MIN; unsigned long ul = ULONG_MAX;
+    long long ll = 9223372036854775807LL; unsigned long long ull = 18446744073709551615ULL;
+    float f = 0.1f; double d = 0.1; _Bool yes = 42; bool no = 0.0;
+    printf("%d %d %d %c %d\n", sc, uc, ch, ch, 'z');
+    printf("%d %d %d %u %ld %lu %lld %llu\n", sh, us, i, ui, l, ul, ll, ull);
+    printf("%f %f %.20f %.0f %.1f %.3f %d %d\n", f, d, d, 2.5, 0.25, 1e22, yes, no);
+    sc -= 1; uc += 1; us++; ch++; sh--;
+    printf("%d %d %d %c %d\n", sc, uc, us, ch, sh);
+    ui += 1; ul = ul * 3; ull = ull - ul;
+    printf("%u %lu %llu\n", ui, ul, ull);
+    printf("%d %d %d\n", -1 < 0u, (unsigned char)300, (signed char)200);
+    printf("%ld %u %d\n", (long)-1 + 1u, 1u - 2u, (short)70000);
+    printf("%d %d %d %d\n", -7 / 2, -7 % 2, 7 >> 1, -7 >> 1);
+    printf("%u %x %x %lx\n", 0xF0F0F0F0u >> 4, 255, -1, (unsigned long)-1);
+    printf("%d %d %d %d\n", 6 & 3, 6 | 3, 6 ^ 3, ~6);
+    printf("%d %u\n", !5, ~0u);
+    printf("%hhd %hhu %hd\n", 200, 300, 70000);
+    int xs[5] = {1, 2, 3}; size_t n = 5;
+    change(xs, n);
+    for (int k = 0; k < 5; k++) printf("%d%s", xs[k], k < 4 ? "," : "\n");
+    double ds[] = {1.5, 2.5, 4};
+    printf("%.4f\n", mean(ds, 3));
+    uint8_t *bytes = calloc(LIMIT, sizeof(uint8_t));
+    bytes[3] = 250; bytes[3] += 10;
+    int total = 0;
+    for (int k = 0; k < LIMIT; k++) total += bytes[k];
+    free(bytes);
+    printf("%d %d %llu\n", total, LIMIT * NEG, mix(1, -2, 3, -4));
+    int count = 3;
+    while (count) { count--; if (count == 1) continue; printf("count %d\n", count); }
+    do count++; while (count < 4);
+    printf("%d 100%% %s\n", count, "done " "twice");
+    printf("%f %f %f %d %ld\n", sqrt(2), floor(-1.5), fabs(-2.5), abs(-4), labs(-5L));
+    printf("%d %d\n", (int)3.99, (int)-3.99);
+    int32_t a32 = 5; int64_t a64 = a32 * 2LL; uint16_t u16 = (uint16_t)a64; int8_t a8 = 'c' - 'a';
+    printf("%d %ld %d %d\n", a32, a64, u16, a8);
+    float third = 1.0f / 3; double back = third;
+    printf("%.10f %.10f %.3f\n", third, back, third * 3);
+    int never; if (add(1, 2) == 3 && !no) never = 7; else never = 8;
+    printf("%d %d\n", never, (yes ? 1 : 2) + (1 < 2) + (3 == 3));
+    printf("%.2f %.2f %.0f %.0f %f %.60f\n", 1.005, 2.675, 0.5, 1.5, -0.0, 5e-324);
+    putchar('o'); putchar('k'); putchar('\n'); puts("bye");
+    return 3;
+}

@@ -1,0 +1,27 @@
+use python
+import math
+def ints(a: int, b: int):
+    print(a & b, a | b, a ^ b, ~a, a // b, a % b, a * b, a - b, -a)
+    print(a >> 2, a >> 70, a << 3, b << 0)
+def flags(p: bool, q: bool):
+    print(p, q, p and q, p or q, not p, p == q, p != q)
+def nothing() -> None:
+    print("none")
+ints(77, -5)
+ints(-77, 5)
+ints(-9000000000, 7)
+flags(True, False)
+nothing()
+print(2 ** 10, (-3) ** 3, 7 ** 0, 0 ** 0, 3 ** 39)
+print(9223372036854775807, -9223372036854775807 - 1)
+print(math.floor(-7 / 2), math.ceil(7 / 2), math.trunc(-3.99), int(1e18), float(3))
+print(7.5 % 2.0, -7.5 % 2.0, 7.5 % -2.0, 1e308 * 10.0, -1e308 * 10.0)
+s = "tab\there"
+t = s
+s += " é 漢字 🎉"
+print(s, t, s == t, "a" == "a", "" == "a")
+x: float
+x = 0.1
+for k in range(3):
+    x = x * 3.0
+print(x, x > 2.0, 1.0 == 1, abs(-3), abs(-2.5), max(3, 9), min(2.5, 1.5))

@@ -1,0 +1,37 @@
+use c
+
+// requires: price >= 0 && price <= 100000000
+// requires: percent >= 0 && percent <= 100
+// ensures: result >= 0 && result <= price
+long discount(long price, long percent) {
+    return price - price * percent / 100;
+}
+
+use csharp
+
+// requires: amount >= 0 && amount <= 100000000
+// ensures: result >= amount
+static long AddTax(long amount) {
+    return amount + amount * 18 / 100;
+}
+
+use python
+
+# requires: price >= 0 and price <= 100000000
+# ensures: result >= 0
+def final_price(price: int, is_member: bool) -> int:
+    percent = 0
+    if is_member:
+        percent = 10
+    return AddTax(discount(price, percent))
+
+use js
+
+const prices: int[] = [500, 1200, 300]
+let total = 0
+for (const p of prices) {
+  const pay = final_price(p, true)
+  console.log(`price ${p} -> pay ${pay}`)
+  total += pay
+}
+console.log("total:", total)

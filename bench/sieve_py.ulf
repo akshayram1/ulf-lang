@@ -1,0 +1,13 @@
+use python
+def sieve(n: int) -> int:
+    flags = [True] * (n + 1)
+    count = 0
+    for i in range(2, n + 1):
+        if flags[i]:
+            count += 1
+            j = i * i
+            while j <= n:
+                flags[j] = False
+                j += i
+    return count
+print(sieve(30000000))

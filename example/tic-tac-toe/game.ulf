@@ -1,0 +1,103 @@
+use python
+
+# The board is a list of 9 numbers: 0 = empty, 1 = X (you), 2 = O (computer).
+# Places:  0 1 2
+#          3 4 5
+#          6 7 8
+
+# requires: len(b) == 9
+# requires: 0 <= x and x < 9 and 0 <= y and y < 9 and 0 <= z and z < 9
+# ensures: result == (b[x] == p and b[y] == p and b[z] == p)
+# touches: nothing
+def line(b: list[int], x: int, y: int, z: int, p: int) -> bool:
+    return b[x] == p and b[y] == p and b[z] == p
+
+# Does this player have three in a row?
+# requires: len(b) == 9
+# touches: nothing
+def won(b: list[int], p: int) -> bool:
+    if line(b, 0, 1, 2, p) or line(b, 3, 4, 5, p) or line(b, 6, 7, 8, p):
+        return True
+    if line(b, 0, 3, 6, p) or line(b, 1, 4, 7, p) or line(b, 2, 5, 8, p):
+        return True
+    return line(b, 0, 4, 8, p) or line(b, 2, 4, 6, p)
+
+# requires: len(b) == 9
+# ensures: result == (0 <= at and at < 9 and b[at] == 0)
+# touches: nothing
+def can_play(b: list[int], at: int) -> bool:
+    return 0 <= at and at < 9 and b[at] == 0
+
+# requires: len(b) == 9
+# ensures: result == (b[0] != 0 and b[1] != 0 and b[2] != 0 and b[3] != 0 and b[4] != 0 and b[5] != 0 and b[6] != 0 and b[7] != 0 and b[8] != 0)
+# touches: nothing
+def full(b: list[int]) -> bool:
+    return b[0] != 0 and b[1] != 0 and b[2] != 0 and b[3] != 0 and b[4] != 0 and b[5] != 0 and b[6] != 0 and b[7] != 0 and b[8] != 0
+
+# The empty place in a line where p has the other two, or -1.
+# requires: len(b) == 9 and p != 0
+# requires: 0 <= x and x < 9 and 0 <= y and y < 9 and 0 <= z and z < 9
+# ensures: result == -1 or (0 <= result and result < 9 and b[result] == 0)
+# touches: nothing
+def gap(b: list[int], x: int, y: int, z: int, p: int) -> int:
+    if b[x] == 0 and b[y] == p and b[z] == p:
+        return x
+    if b[x] == p and b[y] == 0 and b[z] == p:
+        return y
+    if b[x] == p and b[y] == p and b[z] == 0:
+        return z
+    return -1
+
+# The place where p wins at once, or -1.
+# requires: len(b) == 9 and p != 0
+# ensures: result == -1 or (0 <= result and result < 9 and b[result] == 0)
+# touches: nothing
+def winning_place(b: list[int], p: int) -> int:
+    at = gap(b, 0, 1, 2, p)
+    if at == -1:
+        at = gap(b, 3, 4, 5, p)
+    if at == -1:
+        at = gap(b, 6, 7, 8, p)
+    if at == -1:
+        at = gap(b, 0, 3, 6, p)
+    if at == -1:
+        at = gap(b, 1, 4, 7, p)
+    if at == -1:
+        at = gap(b, 2, 5, 8, p)
+    if at == -1:
+        at = gap(b, 0, 4, 8, p)
+    if at == -1:
+        at = gap(b, 2, 4, 6, p)
+    return at
+
+# The computer's move: win, else block, else middle, else a corner, else a side. -1 only when the board is full.
+# requires: len(b) == 9
+# ensures: result == -1 or (0 <= result and result < 9 and b[result] == 0)
+# ensures: result != -1 or (b[0] != 0 and b[1] != 0 and b[2] != 0 and b[3] != 0 and b[4] != 0 and b[5] != 0 and b[6] != 0 and b[7] != 0 and b[8] != 0)
+# touches: nothing
+def best_move(b: list[int]) -> int:
+    win = winning_place(b, 2)
+    if win != -1:
+        return win
+    block = winning_place(b, 1)
+    if block != -1:
+        return block
+    if b[4] == 0:
+        return 4
+    if b[0] == 0:
+        return 0
+    if b[2] == 0:
+        return 2
+    if b[6] == 0:
+        return 6
+    if b[8] == 0:
+        return 8
+    if b[1] == 0:
+        return 1
+    if b[3] == 0:
+        return 3
+    if b[5] == 0:
+        return 5
+    if b[7] == 0:
+        return 7
+    return -1

@@ -1,0 +1,36 @@
+use csharp
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Text.Json;
+var p = "ulf_test_cs.json";
+var o = new Order { Id = 5, Name = "a+b <é> 'q' \"z\" 😀\n\u007f`&", Total = 12.5, Lines = new List<Line>(), Grade = 'x' };
+o.Lines.Add(new Line("tea", 3));
+o.Stock["b"] = 1;
+o.Stock["a"] = 2;
+File.WriteAllText(p, JsonSerializer.Serialize(o));
+Console.WriteLine(File.ReadAllText(p));
+var q = JsonSerializer.Deserialize<Order>(File.ReadAllText(p))!;
+Console.WriteLine($"{q.Name} {q.Total} {q.Lines[0].Count} {q.Stock["a"]} {q.Grade} {q.Small}");
+var r = JsonSerializer.Deserialize<Order>("{\"Id\": 9, \"Name\": \"n\", \"extra\": [1, {\"a\": null}], \"Lines\": [{\"Name\": \"z\"}], \"id\": 4}")!;
+Console.WriteLine($"{r.Id} {r.Total} {r.Lines[0].Count} {r.Small} {r.Stock.Count}");
+Console.WriteLine(JsonSerializer.Serialize(r, new JsonSerializerOptions { WriteIndented = true }));
+Console.WriteLine(JsonSerializer.Serialize(new { a = 1, b = "x", list = new[] { 1.0, 1e20, 1e-7 }, r.Id }));
+var d = JsonSerializer.Deserialize<Dictionary<int, List<bool>>>("{\"5\": [true], \"-1\": []}")!;
+Console.WriteLine($"{d.Count} {d[5][0]} {JsonSerializer.Serialize(d)}");
+File.WriteAllLines(p, new List<string> { "one", "two" });
+File.AppendAllText(p, "three\r\n\nfour");
+foreach (var s in File.ReadAllLines(p)) Console.WriteLine(s.Length);
+File.Delete(p);
+File.Delete(p);
+Console.WriteLine(File.Exists(p));
+record Line(string Name, int Count);
+class Order {
+  public int Id { get; set; }
+  public string Name { get; set; } = "none";
+  public double Total { get; set; }
+  public List<Line> Lines { get; set; } = new();
+  public Dictionary<string, int> Stock { get; set; } = new();
+  public char Grade { get; set; }
+  public byte Small { get; set; } = 7;
+}

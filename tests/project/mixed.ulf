@@ -1,0 +1,9 @@
+use "shop/money_c.ulf"
+use "shop/money_cs.ulf"
+use python
+from config import FEE, NAME
+from shop.money import total as t
+print(tax(1000), Tax(1000), FEE, NAME, t(3, 4))
+use js
+import { twice } from "./config_js.ulf";
+console.log(twice(21));

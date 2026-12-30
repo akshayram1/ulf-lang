@@ -1,0 +1,8 @@
+use js
+import { type Line, wide, shift } from "./bank/shapes_js"
+import type { Point } from "./bank/shapes_js"
+const l: Line = { a: { x: 1, y: 2 }, b: { x: 5, y: 6 } }
+shift(l.b, 3)
+const p: Point = { x: 1, y: 1 }
+shift(p, 1)
+console.log(wide(l), p.x)

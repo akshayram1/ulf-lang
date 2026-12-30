@@ -1,0 +1,107 @@
+use python
+from dataclasses import dataclass
+import ulf_ui as ui  # a part of ulf: real Python has no such module
+
+# All money is in whole paise: 100 paise are 1 rupee.
+
+# always: value >= 0 and value <= 100000000
+Paise = int
+# always: value >= 1 and value <= 1000
+Count = int
+
+@dataclass
+class Bill:
+    price: Paise = 25000
+    quantity: Count = 1
+    coupon: str = ""
+    message: str = ""
+
+
+# requires: amount >= 0 and amount <= 100000000000
+# ensures: result >= 0 and result <= amount
+# ensures: not has_coupon or result == amount - amount // 10
+# ensures: has_coupon or result == amount
+def after_coupon(amount: int, has_coupon: bool) -> int:
+    return amount - amount // 10 if has_coupon else amount
+
+
+# 18% tax, rounded to the nearest paisa, half a paisa up.
+# requires: amount >= 0 and amount <= 100000000000
+# ensures: result >= 0 and result <= amount
+# ensures: 100 * result - 18 * amount <= 50 and 18 * amount - 100 * result < 50
+def tax(amount: int) -> int:
+    return (amount * 18 + 50) // 100
+
+
+# ensures: result >= 0 and result <= 118000000000
+# ensures: has_coupon or 100 * result - 118 * price * quantity <= 50
+# ensures: has_coupon or 118 * price * quantity - 100 * result < 50
+# ensures: not has_coupon or 1000 * result - 1062 * price * quantity <= 1700
+# ensures: not has_coupon or 1062 * price * quantity - 1000 * result <= 1700
+def total(price: Paise, quantity: Count, has_coupon: bool) -> int:
+    amount = after_coupon(price * quantity, has_coupon)
+    return amount + tax(amount)
+
+
+# requires: paise >= 0
+def rupees(paise: int) -> str:
+    rest = paise % 100
+    return f"Rs {paise // 100}.{'0' if rest < 10 else ''}{rest}"
+
+
+def valid(coupon: str) -> bool:
+    return coupon == "SAVE10"
+
+
+# ---- what the buttons and fields do. What a person types can be any number.
+
+def set_price(b: Bill, value: int) -> None:
+    if 0 <= value <= 100000000:
+        b.price = value
+        b.message = ""
+    else:
+        b.message = "The price must be 0 to 100000000 paise"
+
+
+def set_quantity(b: Bill, value: int) -> None:
+    if 1 <= value <= 1000:
+        b.quantity = value
+        b.message = ""
+    else:
+        b.message = "The quantity must be 1 to 1000"
+
+
+def change_quantity(b: Bill, by: int) -> None:
+    if by == 1 or by == -1:
+        set_quantity(b, b.quantity + by)
+
+
+def set_coupon(b: Bill, value: str) -> None:
+    b.coupon = value
+
+
+def clear(b: Bill) -> None:
+    b.price = 0
+    b.quantity = 1
+    b.coupon = ""
+    b.message = ""
+
+
+# ---- the window
+
+def draw(b: Bill, v: ui.View) -> None:
+    v.number("Price in paise", b.price, set_price)
+    with v.row():
+        v.number("Quantity", b.quantity, set_quantity)
+        v.button("-", change_quantity, -1)
+        v.button("+", change_quantity, 1)
+    v.text("Coupon", b.coupon, set_coupon)
+    if b.coupon != "" and not valid(b.coupon):
+        v.label("This coupon does not exist")
+    if b.message != "":
+        v.label(b.message)
+    v.label("Total with 18% tax: " + rupees(total(b.price, b.quantity, valid(b.coupon))))
+    v.button("Clear", clear)
+
+
+ui.run("Bill", 440, 320, Bill(), draw)

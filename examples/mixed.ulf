@@ -1,0 +1,14 @@
+use python
+
+def average(xs: list[int]) -> float:
+    total = 0
+    for x in xs:
+        total += x
+    return total / len(xs)
+
+use js
+
+// JavaScript calling the Python function above
+const marks: int[] = [70, 85, 91]
+marks.push(64)
+console.log(`average mark: ${average(marks)}`)

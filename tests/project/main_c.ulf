@@ -1,0 +1,11 @@
+use c
+#include <stdio.h>
+#include "shop/money_c.h"
+#include "config_c.h"
+
+int helper(int x) { return x + LIMIT; }
+
+int main(void) {
+    printf("%d %d %d %d\n", total(10, 2), tax(1000), helper(5), FEE);
+    return 0;
+}

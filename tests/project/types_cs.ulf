@@ -1,0 +1,9 @@
+use "bank/cart_cs.ulf"
+use csharp
+using System;
+using System.Collections.Generic;
+var c = new Cart();
+c.Put("tea", 2);
+c.Put("tea", 1);
+c.Put("cup", 4);
+Console.WriteLine($"{Total(c)} {c.Items["tea"]} {c.Items.Count}");

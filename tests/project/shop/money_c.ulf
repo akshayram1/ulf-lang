@@ -1,0 +1,9 @@
+use c
+#pragma once
+#include "../config_c.h"
+
+// requires: price >= 0 && price <= 100000 && count >= 0 && count <= 100
+// ensures: result == price * count
+int total(int price, int count) { return price * count; }
+
+int tax(int amount) { return amount / 5 + FEE; }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 700" width="1500" height="700" role="img" aria-label="A normal app keeps its framework and packages and calls one ulf library for the important logic." font-family="Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0D0D12"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E8301A"/></marker></defs>
+<rect width="1500" height="700" fill="#fff"/>
+<text x="60" y="78" font-size="44" fill="#0D0D12" font-weight="800" text-anchor="start">ulf inside your own app</text>
+<rect x="60" y="150" width="800" height="470" rx="18" fill="#F1F2F6" stroke="#0D0D12" stroke-width="3"/>
+<text x="460" y="200" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Your app: Python, Node or C#</text>
+<rect x="95" y="235" width="230" height="120" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="210.0" y="291.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Screens</text>
+<text x="210.0" y="321.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">your framework</text>
+<rect x="345" y="235" width="230" height="120" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="460.0" y="291.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Database</text>
+<text x="460.0" y="321.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">your packages</text>
+<rect x="595" y="235" width="230" height="120" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="710.0" y="291.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Network</text>
+<text x="710.0" y="321.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">your packages</text>
+<rect x="95" y="440" width="730" height="130" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="460.0" y="501.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">discount(500, 110)</text>
+<text x="460.0" y="531.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">a normal function call</text>
+<path d="M825 485H1016" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
+<text x="920" y="468" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">call</text>
+<path d="M1020 535H829" fill="none" stroke="#E8301A" stroke-width="4" marker-end="url(#r)"/>
+<text x="925" y="574" font-size="23" fill="#E8301A" font-weight="700" text-anchor="middle">Refused</text>
+<rect x="1020" y="330" width="420" height="290" rx="14" fill="#0D0D12" stroke="#0D0D12" stroke-width="3"/>
+<text x="1230.0" y="411.0" font-size="28" fill="#fff" font-weight="700" text-anchor="middle">price_lib</text>
+<text x="1230.0" y="441.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">made by ulf build --lib</text>
+<text x="1230.0" y="471.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle"></text>
+<text x="1230.0" y="501.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">rules are checked before the build,</text>
+<text x="1230.0" y="531.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">and requires is checked again</text>
+<text x="1230.0" y="561.0" font-size="21" fill="#fff" font-weight="400" text-anchor="middle">on every call</text>
+<text x="1230" y="296" font-size="22" fill="#4C5160" font-weight="400" text-anchor="middle">percent must be 100 or less</text>
+</svg>

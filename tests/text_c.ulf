@@ -1,0 +1,51 @@
+use c
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdlib.h>
+
+int vowels(const char *s) {
+    int n = 0;
+    for (int i = 0; s[i] != '\0'; i++) {
+        char c = tolower(s[i]);
+        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') n++;
+    }
+    return n;
+}
+
+unsigned int hash(const char *s) {
+    unsigned int h = 2166136261u;
+    for (size_t i = 0; i < strlen(s); i++) h = (h ^ (unsigned char)s[i]) * 16777619u;
+    return h;
+}
+
+int read_number(void) {
+    int c = getchar(), n = 0, neg = 0;
+    while (c != EOF && isspace(c)) c = getchar();
+    if (c == '-') { neg = 1; c = getchar(); }
+    while (isdigit(c)) { n = n * 10 + (c - '0'); c = getchar(); }
+    return neg ? -n : n;
+}
+
+int main(void) {
+    const char *s = "héllo 日本";
+    printf("%zu %d %u %d %d\n", strlen(s), vowels("The Quick Brown Fox"), hash(s), s[1], s[strlen(s)]);
+    printf("%s %d %d %d\n", s, strcmp("abc", "abd") < 0, strcmp("b", "a") > 0, strcmp("a", "a") == 0);
+    if (!strcmp(s, s)) puts("equal");
+    printf("%d %d %d %d\n", atoi("42abc"), atoi("  -7"), atoi("x"), atoi("+5"));
+    printf("%d %d\n", read_number(), 1);
+    int c, letters = 0, lines = 0, words = 0, in = 0;
+    while ((c = getchar()) != EOF) {
+        if (c == '\n') lines++;
+        if (isalpha(c)) letters++;
+        if (isspace(c)) in = 0;
+        else if (!in) { in = 1; words++; }
+        if (c == 'q') continue;
+        if (c < 128) putchar(toupper(c));
+    }
+    printf("\n%d %d %d\n", letters, lines, words);
+    const char *names[] = {"zoe", "adam"};
+    for (int i = 0; i < 2; i++) printf("%s:%zu ", names[i], strlen(names[i]));
+    printf("%c %d %d\n", isalnum('_') ? 'y' : 'n', isalnum('7') != 0, "xyz"[1]);
+    return 0;
+}

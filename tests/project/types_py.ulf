@@ -1,0 +1,23 @@
+use python
+import bank.types as bt
+from bank.types import Account, rich
+
+def best(xs: list[Account]) -> str:
+    name = ""
+    most = -1
+    for a in xs:
+        if a.cents > most:
+            most = a.cents
+            name = a.owner
+    return name
+
+a = Account("Ann")
+a.deposit(150)
+b: bt.Account = bt.Account("Bob", 20)
+b.deposit(5)
+print(rich(a), bt.rich(b), len(a.log), b.log[0])
+print(best([a, b]))
+by: dict[str, Account] = {}
+by["c"] = Account("Cid", 7)
+by["c"].deposit(1)
+print(by["c"].cents)

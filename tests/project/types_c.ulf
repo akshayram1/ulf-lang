@@ -1,0 +1,9 @@
+use c
+#include <stdio.h>
+#include "bank/vec_c.ulf"
+int main(void) {
+    Vec a = {1, 2}, b = {.y = 3};
+    scale(&a, 2);
+    printf("%.2f\n", dot(a, b));
+    return 0;
+}

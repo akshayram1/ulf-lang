@@ -1,0 +1,72 @@
+use js
+import * as ui from "ulf_ui"
+
+// always: value >= 0 && value <= 1000000
+type Amount = int
+
+interface Item {
+  name: string
+  count: Amount
+}
+
+interface Shop {
+  items: Item[]
+  name: string
+  open: bool
+}
+
+function setName(s: Shop, value: string): void { s.name = value }
+
+function setOpen(s: Shop, value: bool): void { s.open = value }
+
+function add(s: Shop): void {
+  const made: Item = { name: s.name, count: 1 }
+  s.items.push(made)
+  s.name = ""
+}
+
+function more(s: Shop, i: int, by: int): void {
+  if (i >= 0 && i < s.items.length) {
+    const n = s.items[i].count
+    if (by === 1 && n < 1000000) s.items[i].count = n + by
+  }
+}
+
+// The last one goes away while the screen shows all of them.
+function drop(s: Shop): void {
+  const left: Item[] = []
+  for (let i = 0; i < s.items.length - 1; i++) {
+    const old: Item = { name: s.items[i].name, count: s.items[i].count }
+    left.push(old)
+  }
+  s.items = left
+}
+
+function line(s: Shop, v: ui.View, i: int): void {
+  if (i < 0 || i >= s.items.length) { return }
+  v.row(() => {
+    v.label(`${s.items[i].name}: ${s.items[i].count}`)
+    v.button("More", more, i, 1)
+    v.button("Drop", drop)
+  })
+}
+
+function draw(s: Shop, v: ui.View): void {
+  v.switch("Open", s.open, setOpen)
+  if (!s.open) {
+    v.label("The shop is closed")
+    return
+  }
+  v.text("Name", s.name, setName)
+  if (s.name !== "") v.button("Add", add)
+  v.column(() => {
+    for (let i = 0; i < s.items.length; i++) {
+      line(s, v, i)
+    }
+  })
+  v.label(`${s.items.length} things`)
+}
+
+const shop: Shop = { items: [], name: "", open: false }
+ui.run("Shop", 400, 300, shop, draw)
+console.log("sold:", shop.items.length)

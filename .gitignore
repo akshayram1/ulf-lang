@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.DS_Store
+ulf_packages/
+node_modules/
+.env*
+*.pid
+
+# built programs
+/example/smart-bill/smart-bill
+/example/smart-bill/linux/
+
+# large or kept elsewhere
+/video-ulf/
+/video-ulf-short/
+/docs/video/
+/docs/video-codex/
+/website/
+/tests/website_tests.mjs

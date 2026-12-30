@@ -1,0 +1,135 @@
+use python
+import json
+import sys
+from dataclasses import dataclass
+from typing import Optional
+
+class AppError(Exception):
+    pass
+
+class NotFound(AppError):
+    """nothing there"""
+
+@dataclass
+class User:
+    name: str
+    age: int
+    email: Optional[str] = None
+
+def parse(s: str) -> int:
+    try:
+        return int(s)
+    except ValueError as e:
+        print("bad:", e)
+        return -1
+    finally:
+        print("done", s)
+
+def find(xs: list[User], name: str) -> User | None:
+    for u in xs:
+        if u.name == name:
+            return User(u.name, u.age, u.email)
+    return None
+
+def check(n: int) -> int:
+    if n < 0:
+        raise NotFound(f"no {n}")
+    if n == 0:
+        raise ValueError
+    if n > 100:
+        raise AppError("big")
+    return n * 2
+
+def load(path: str) -> str:
+    try:
+        with open(path) as f:
+            return f.read()
+    except FileNotFoundError as e:
+        print("missing", e)
+    except (PermissionError, IsADirectoryError) as e:
+        print("no way", type(e).__name__, e)
+    else:
+        print("never")
+    return ""
+
+for s in ["12", " 7 ", "x", "", "1_0", "1__0", "-", "+5", "it's", "a\"'b", "3.5"]:
+    print(parse(s))
+
+for n in [5, -1, 0, 101]:
+    try:
+        r = check(n)
+    except NotFound as e:
+        print("nf", e, type(e).__name__)
+    except AppError as e:
+        print("app", str(e))
+    except Exception as e:
+        print("other", type(e).__name__, "[" + str(e) + "]", isinstance(e, ValueError), isinstance(e, (OSError, AppError)))
+    else:
+        print("ok", r)
+    finally:
+        print("fin", n)
+
+print(load("nope.txt"), load("."))
+
+for t in ['{"name": "A", "age": 3}', '{"name": "B", "age": 4, "email": null}', '{"name": "C", "age": 5, "email": "c@x"}', '{"name": 1', '']:
+    try:
+        u = User(**json.loads(t))
+        if u.email is None:
+            print(u.name, "no mail", u.email)
+        else:
+            print(u.name, u.email.upper(), len(u.email))
+        print(json.dumps({"e": u.email, "n": u.name}))
+    except json.JSONDecodeError:
+        print("broken")
+
+xs = [User("a", 1), User("b", 2, "m")]
+for nm in ["a", "b", "c"]:
+    w = find(xs, nm)
+    if w is not None and w.email is not None:
+        print(w.name, w.email)
+    elif w:
+        print(w.name, w.age)
+    else:
+        print("none")
+
+d = {"x": 1, "y": 0}
+for k in ["x", "y", "z"]:
+    v = d.get(k)
+    print(v, v is None, v == 0)
+    if v:
+        print("truthy", v + 1)
+i = 0
+while True:
+    i += 1
+    try:
+        if i == 2:
+            continue
+        if i == 5:
+            break
+        if i == 3:
+            raise RuntimeError("three")
+        print("i", i)
+    except RuntimeError as e:
+        print(e)
+    finally:
+        print("f", i)
+try:
+    try:
+        raise ValueError("in")
+    except ValueError as e:
+        raise RuntimeError("out") from e
+except RuntimeError as e:
+    print(e)
+try:
+    try:
+        raise ValueError("again")
+    finally:
+        print("cleanup")
+except ValueError as e:
+    print("got", e)
+for t in ["1.5", "x", "1e3", "", ".", "1_0.5", "nan", "e5"]:
+    try:
+        print(float(t))
+    except ValueError as e:
+        print(e)
+print("err", file=sys.stderr)

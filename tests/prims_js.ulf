@@ -1,0 +1,25 @@
+use js
+function bits(a: int, b: int) {
+  console.log(a & b, a | b, a ^ b, ~a, a << 3, a >> 1, a >>> 1, a << 33, b >>> 0)
+}
+bits(77, -5)
+bits(-77, 5)
+bits(4294967295, 1)
+bits(2147483648, 4294967297)
+let big: bigint = 9007199254740993n
+big = big * 3n + 1n
+console.log(big, -big, big / 7n, -big / 7n, -big % 7n, big > 5n, `${big}`, "t" + big)
+console.log(BigInt(12) + 1n, Number(5n) / 2, 0xff, 0x10, 1e3, 1.5e-9, .5)
+const on: boolean = true, off: bool = false
+console.log(on, off, on && off, on || off, !on, on === off)
+let n: number = 3
+n /= 2
+console.log(n, n * 2, Math.ceil(1.2), Math.floor(-1.2), Math.max(1.5, 2.5), Math.min(3, 2), 5 % 3, 5.5 % 2)
+let word: string = 'single "q"'
+word += "é漢🎉"
+console.log(word, word === "x", word !== "x")
+let i = 5
+do { i--; if (i === 3) continue; console.log("do", i) } while (i > 0)
+let u: int
+u = 4
+console.log(u)

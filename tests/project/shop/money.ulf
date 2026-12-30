@@ -1,0 +1,14 @@
+use python
+"""Money sums."""
+from config import RATE
+from .helpers import helper
+
+# requires: price >= 0 and price <= 100000 and count >= 0 and count <= 100
+# ensures: result == price * count
+def total(price: int, count: int) -> int:
+    return price * count
+
+# requires: amount >= 0 and amount <= 1000000
+# ensures: result >= 0 and result <= amount
+def tax(amount: int) -> int:
+    return amount * RATE // 100 + helper(0) - 1

@@ -1,0 +1,31 @@
+use c
+#include <stdio.h>
+int lines(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) return -1;
+    int c, n = 0;
+    while ((c = fgetc(f)) != EOF) if (c == '\n') n++;
+    fclose(f);
+    return n;
+}
+int main(void) {
+    const char *p = "ulf_test_c.txt";
+    FILE *f;
+    if ((f = fopen(p, "w")) == NULL) { printf("no\n"); return 1; }
+    fprintf(f, "%d %s %.2f\n", 5, "é", 2.5);
+    fputs("two\n", f);
+    fputc(200, f);
+    fputc('\n', f);
+    fclose(f);
+    printf("%d %d\n", lines(p), lines("nothing.txt"));
+    f = fopen(p, "a");
+    if (f != NULL) { fputs("x", f); fclose(f); }
+    f = fopen(p, "r");
+    int c, sum = 0;
+    if (f) {
+        while ((c = fgetc(f)) != EOF) sum += c;
+        fclose(f);
+    }
+    printf("%d %d %d\n", sum, remove(p), remove(p));
+    return 0;
+}

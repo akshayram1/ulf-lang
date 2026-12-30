@@ -1,0 +1,114 @@
+use python
+# The backend. It sends the page, and answers /api/bill and /api/proof.
+import json
+import os
+import socket
+from bill import add_item, after_coupon, tax_on, delivery_for, to_pay
+
+# A number from the address, or -1 if it is not one from 0 to most.
+# requires: most >= 0
+# ensures: result >= -1 and result <= most
+def number(text: str, most: int) -> int:
+    if len(text) < 1 or len(text) > 9:
+        return -1
+    for c in text:
+        if c < "0" or c > "9":
+            return -1
+    n = int(text)
+    if n < 0 or n > most:
+        return -1
+    return n
+
+# The value of one name in "coupon=100&tax=18".
+def value(query: str, name: str) -> str:
+    for part in query.split("&"):
+        if part.startswith(name + "="):
+            return part[len(name) + 1:]
+    return ""
+
+def problem(text: str) -> str:
+    return json.dumps({"error": text})
+
+# items is price x count for each item, in paise: 49900x2,12000x1
+def bill(query: str) -> str:
+    items = value(query, "items").split(",")
+    coupon = number(value(query, "coupon"), 100000000)
+    percent = number(value(query, "tax"), 100)
+    if coupon < 0:
+        return problem("The coupon must be from 0 to 10,00,000 rupees.")
+    if percent < 0:
+        return problem("The tax must be a whole number from 0 to 100.")
+    if len(items) > 50:
+        return problem("At most 50 items.")
+    subtotal = 0
+    # invariant: subtotal >= 0 and subtotal <= 5000000000000
+    for item in items:
+        pair = item.split("x")
+        if len(pair) != 2:
+            return problem("Add at least one item, with a price and a quantity.")
+        price = number(pair[0], 100000000)
+        count = number(pair[1], 1000)
+        if price < 0 or count < 1:
+            return problem("Every item needs a price up to 10,00,000 rupees and a quantity from 1 to 1000.")
+        subtotal = add_item(subtotal, price, count)
+        if subtotal > 5000000000000:
+            return problem("This bill is too big.")
+    amount = after_coupon(subtotal, coupon)
+    tax = tax_on(amount, percent)
+    delivery = delivery_for(amount)
+    return json.dumps({"subtotal": subtotal, "coupon": subtotal - amount, "tax": tax, "delivery": delivery, "total": to_pay(amount, tax, delivery)})
+
+def file(path: str) -> str:
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+def reply(kind: str, status: str, body: str) -> str:
+    return "HTTP/1.1 " + status + "\r\nContent-Type: " + kind + "; charset=utf-8\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n" + body
+
+# Only these addresses exist, so nobody can ask for another file.
+def answer(address: str) -> str:
+    cut = address.find("?")
+    path = address
+    query = ""
+    if cut >= 0:
+        path = address[:cut]
+        query = address[cut + 1:]
+    if path == "/":
+        return reply("text/html", "200 OK", file("web/index.html"))
+    if path == "/style.css":
+        return reply("text/css", "200 OK", file("web/style.css"))
+    if path == "/app.js":
+        return reply("text/javascript", "200 OK", file("web/app.js"))
+    if path == "/backend.js":
+        return reply("text/javascript", "200 OK", file("web/backend.js"))
+    if path == "/api/bill":
+        return reply("application/json", "200 OK", bill(query))
+    if path == "/api/proof":
+        return reply("application/json", "200 OK", file("smart-bill.proof.json"))
+    return reply("text/plain", "404 Not Found", "Not found")
+
+host = os.environ.get("HOST", "127.0.0.1")
+port = number(os.environ.get("PORT", "7860"), 65535)
+server = socket.create_server((host, port))
+print(f"Smart Bill runs on http://{host}:{port}  (stop it with Ctrl+C)")
+while True:
+    conn, addr = server.accept()
+    try:
+        conn.settimeout(0.5)  # one visitor at a time, so nobody may keep the others waiting
+        lines = conn.makefile("r", encoding="latin-1", newline="\n")
+        first: str = lines.readline(8000)
+        parts = first.split(" ")
+        if len(parts) == 3 and parts[0] == "GET":
+            print(parts[0], parts[1])
+            header: str = lines.readline(8000)
+            seen = 0
+            while header.strip() != "" and seen < 100:
+                header = lines.readline(8000)
+                seen += 1
+            out = conn.makefile("w", encoding="utf-8", newline="")
+            out.write(answer(parts[1]))
+            out.close()
+        lines.close()
+    except OSError:
+        print("a visitor left early")
+    conn.close()

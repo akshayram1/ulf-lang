@@ -1,0 +1,147 @@
+{
+  "format": "ulf-proof-receipt",
+  "version": 1,
+  "note": "Not signed. It shows what matches, not who made it. Check it with: ulf receipt APP SOURCE",
+  "source": {
+    "name": "bill.ulf",
+    "sha256": "c800eef5d4d6a8e3ef1ecd0d31e4c4c11ea5215e34d18609a3549ec6d7c4ec00"
+  },
+  "app": {
+    "name": "bill.wasm",
+    "sha256": "d4e86f4fea5797280ee707b3fc73d967f19e4a5b0981dc8e0751b668b3e51cd9"
+  },
+  "tools": {
+    "ulf": "0.1.0",
+    "ulf_code_sha256": "200bfd89fbb75a654bde5e19f974065191b20efd88cf93446da40527a392950d",
+    "blood": "blood 0.0.21",
+    "z3": "Z3 version 5.5.0 - 64 bit - build hashcode a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+    "clang": "Ubuntu clang version 21.1.8",
+    "system": "Linux aarch64",
+    "target": "browser"
+  },
+  "proofs_ran": true,
+  "why_not": null,
+  "summary": {
+    "proved": 6,
+    "depends": 0,
+    "open": 0,
+    "broken": 0
+  },
+  "functions": [
+    {
+      "name": "line_total",
+      "line": 9,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: price >= 0 and price <= 100000000",
+        "requires: count >= 0 and count <= 1000",
+        "ensures: result >= 0 and result <= 100000000000",
+        "ensures: result == price * count"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "add_item",
+      "line": 17,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: subtotal >= 0 and subtotal <= 5000000000000",
+        "requires: price >= 0 and price <= 100000000",
+        "requires: count >= 1 and count <= 1000",
+        "ensures: result == subtotal + price * count"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "after_coupon",
+      "line": 26,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: subtotal >= 0 and subtotal <= 5000000000000",
+        "requires: coupon >= 0 and coupon <= 100000000",
+        "ensures: result >= 0 and result <= subtotal",
+        "ensures: result == 0 or result == subtotal - coupon",
+        "ensures: result >= subtotal - coupon"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "tax_on",
+      "line": 33,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: amount >= 0 and amount <= 5000000000000",
+        "requires: percent >= 0 and percent <= 100",
+        "ensures: result >= 0 and result <= amount",
+        "ensures: result * 100 <= amount * percent and amount * percent < result * 100 + 100"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "delivery_for",
+      "line": 41,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: amount >= 0",
+        "ensures: result == 0 or result == 4000",
+        "ensures: result == 4000 or amount == 0 or amount >= 100000",
+        "ensures: result == 0 or amount < 100000"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "to_pay",
+      "line": 51,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: amount >= 0 and amount <= 5000000000000",
+        "requires: tax >= 0 and tax <= amount",
+        "requires: delivery >= 0 and delivery <= 4000",
+        "ensures: result >= amount",
+        "ensures: result == amount + tax + delivery"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    }
+  ],
+  "trust_proofs": false,
+  "checks_removed": 0,
+  "checks_removed_on_lines": [],
+  "library": {
+    "functions": [
+      "line_total",
+      "add_item",
+      "after_coupon",
+      "tax_on",
+      "delivery_for",
+      "to_pay"
+    ],
+    "requires_checked_on_every_call": true,
+    "files": {
+      "bill.js": "237a1a44803f157177b8547f878c66fb7ffbd91e6a9b1c60ea11962e39f24520",
+      "bill.d.ts": "412525cd54e94ad609cbb13802b743da5d920d237397f308dce415050158b4b7"
+    }
+  },
+  "assumes": [
+    "ulf, Z3, Blood and Clang work correctly",
+    "'requires' rules are kept by anything outside this file that calls its functions (a library checks this itself, on every call)",
+    "C# lists are not longer than .NET allows (the program still checks this)"
+  ],
+  "not_covered": [
+    "functions with ends = false may run forever",
+    "running out of memory or stack",
+    "whether the rules say what you really want",
+    "that this program was built from this source: that part rests on trusting whoever ran the build"
+  ]
+}

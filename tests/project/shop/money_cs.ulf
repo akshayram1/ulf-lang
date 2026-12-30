@@ -1,0 +1,8 @@
+use csharp
+using System;
+
+// requires: price >= 0 && price <= 100000 && count >= 0 && count <= 100
+// ensures: result == price * count
+static int Total(int price, int count) { return price * count; }
+
+static int Tax(int amount) { return Math.Abs(amount) / 5; }

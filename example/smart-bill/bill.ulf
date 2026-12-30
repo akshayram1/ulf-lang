@@ -1,0 +1,52 @@
+use python
+# The calculation. Every rule here is proved before the app is built.
+# All amounts are in paise (100 paise = 1 rupee), so nothing is lost to rounding on the way.
+
+# requires: price >= 0 and price <= 100000000
+# requires: count >= 0 and count <= 1000
+# ensures: result >= 0 and result <= 100000000000
+# ensures: result == price * count
+def line_total(price: int, count: int) -> int:
+    return price * count
+
+# The items so far, plus one more line.
+# requires: subtotal >= 0 and subtotal <= 5000000000000
+# requires: price >= 0 and price <= 100000000
+# requires: count >= 1 and count <= 1000
+# ensures: result == subtotal + price * count
+def add_item(subtotal: int, price: int, count: int) -> int:
+    return subtotal + line_total(price, count)
+
+# A coupon can make the bill zero, never less.
+# requires: subtotal >= 0 and subtotal <= 5000000000000
+# requires: coupon >= 0 and coupon <= 100000000
+# ensures: result >= 0 and result <= subtotal
+# ensures: result == 0 or result == subtotal - coupon
+# ensures: result >= subtotal - coupon
+def after_coupon(subtotal: int, coupon: int) -> int:
+    return max(subtotal - coupon, 0)
+
+# requires: amount >= 0 and amount <= 5000000000000
+# requires: percent >= 0 and percent <= 100
+# ensures: result >= 0 and result <= amount
+# ensures: result * 100 <= amount * percent and amount * percent < result * 100 + 100
+def tax_on(amount: int, percent: int) -> int:
+    return amount * percent // 100
+
+# 40 rupees, and free from 1000 rupees.
+# requires: amount >= 0
+# ensures: result == 0 or result == 4000
+# ensures: result == 4000 or amount == 0 or amount >= 100000
+# ensures: result == 0 or amount < 100000
+def delivery_for(amount: int) -> int:
+    if amount == 0 or amount >= 100000:
+        return 0
+    return 4000
+
+# requires: amount >= 0 and amount <= 5000000000000
+# requires: tax >= 0 and tax <= amount
+# requires: delivery >= 0 and delivery <= 4000
+# ensures: result >= amount
+# ensures: result == amount + tax + delivery
+def to_pay(amount: int, tax: int, delivery: int) -> int:
+    return amount + tax + delivery

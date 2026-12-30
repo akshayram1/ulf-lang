@@ -1,0 +1,51 @@
+use js
+interface Point { x: int; y: int }
+type Team = { name: string, tags: string[], score: Map<string, int>, at: Point }
+
+function move(p: Point, dx: int): void { p.x += dx }
+function count(ws: string[]): Map<string, int> {
+  const m = new Map<string, int>()
+  for (const w of ws) m.set(w, (m.get(w) ?? 0) + 1)
+  return m
+}
+const m = count("the cat and the dog and the end".split(" "))
+for (const [k, v] of m) console.log(k, v)
+for (const k of m.keys()) console.log(k, m.get(k)!)
+for (const v of m.values()) console.log(v)
+m.delete("the")
+m.set("the", 5)
+for (const [k, v] of m.entries()) console.log(k, v)
+console.log(m.size, m.has("cat"), m.has("cow"))
+const p: Point = { x: 1, y: 2 }
+move(p, 4)
+const q: Point = { ...p, y: 9 }
+console.log(p.x, p.y, q.x, q.y)
+const x = 3
+const t: Team = { name: "red", tags: [], score: new Map([["a", 1], ["b", 2]]), at: { x, y: 4 } }
+t.tags.push("z")
+t.at.x++
+t.score.set("c", 3)
+move(t.at, 10)
+console.log(t.name, t.tags.length, t.score.size, t.at.x, `${t.at.y}`)
+const ps: Point[] = [{ x: 1, y: 1 }, { x: 2, y: 2 }]
+ps.push({ x: 3, y: 3 })
+move(ps[1], 5)
+ps[0].y = 8
+let sum = 0
+for (const r of ps) sum += r.x * r.y
+console.log(sum, ps.length)
+const g: int[][] = [[1, 2], [3]]
+g[1].push(4)
+g[0][0] = 7
+for (const row of g) console.log(row.length, row[0], row[1])
+const by = new Map<int, int[]>()
+for (let i = 0; i < 6; i++) {
+  if (!by.has(i % 2)) by.set(i % 2, [])
+  by.get(i % 2)!.push(i)
+}
+for (const [k, v] of by) console.log(k, v.length, v[2])
+m.clear()
+console.log(m.size)
+by.get(1)![0] += 40
+by.get(1)![0]++
+console.log(by.get(1)![0])

@@ -1,0 +1,38 @@
+use csharp
+using System;
+using UlfUi;
+
+var c = new Counter();
+Ui.Run("Counter", 300, 200, c, Draw);
+Console.WriteLine($"last: {c.Steps} {c.Note}");
+
+static void Draw(Counter c, View v) {
+    v.Number("Count", c.Steps, SetCount);
+    using (v.Row()) {
+        v.Button("Less", Step, -1);
+        v.Button("More", Step, 1);
+    }
+    using (v.Column()) {
+        v.Text("Note", c.Note, SetNote);
+        v.Switch("Big steps", c.Big, SetBig);
+    }
+    v.Label($"{c.Steps} of 100");
+}
+
+static void SetCount(Counter c, long value) {
+    if (value >= 0 && value <= 100) { c.Steps = (int)value; }
+}
+
+static void Step(Counter c, int by) {
+    int n = c.Big ? by * 10 : by;
+    if (c.Steps + n >= 0 && c.Steps + n <= 100) { c.Steps += n; }
+}
+
+static void SetNote(Counter c, string value) { c.Note = value; }
+static void SetBig(Counter c, bool value) { c.Big = value; }
+
+class Counter {
+    public int Steps { get; set; } = 5;
+    public string Note { get; set; } = "";
+    public bool Big { get; set; } = false;
+}

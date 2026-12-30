@@ -1,0 +1,23 @@
+use js
+
+function isPrime(n: int): bool {
+  if (n < 2) return false
+  for (let i = 2; i * i <= n; i++) {
+    if (n % i === 0) return false
+  }
+  return true
+}
+
+function primes(limit: int): int[] {
+  const found: int[] = []
+  for (let n = 0; n < limit; n++) {
+    if (isPrime(n)) found.push(n)
+  }
+  return found
+}
+
+const ps = primes(100)
+let total = 0
+for (const p of ps) total += p
+console.log("primes:", ps.length, "sum:", total)
+console.log(`average: ${total / ps.length}`)

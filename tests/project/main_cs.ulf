@@ -1,0 +1,8 @@
+use csharp
+use "shop/money_cs.ulf"
+using System;
+
+const int Limit = 120;
+static int Helper(int x) { return x + Limit; }
+
+Console.WriteLine($"{Total(10, 2)} {Tax(1000)} {Helper(5)}");

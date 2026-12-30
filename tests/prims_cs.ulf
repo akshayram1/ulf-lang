@@ -1,0 +1,54 @@
+use csharp
+using System;
+using System.Collections.Generic;
+
+sbyte sb = -128; byte b = 255; short sh = short.MinValue; ushort us = ushort.MaxValue;
+int i = int.MaxValue; uint ui = uint.MaxValue; long l = long.MinValue; ulong ul = ulong.MaxValue;
+float f = 0.1f; double d = 0.1; bool yes = true; char c = 'A'; string s = "text é 漢";
+nint ni = 5;
+Console.WriteLine($"{sb} {b} {sh} {us} {i} {ui} {l} {ul} {f} {d} {yes} {c} {s} {ni}");
+sb--; b++; us += 2; i++; ui += 5; l -= 1; ul *= 3; c++; f *= 3; d *= 3; sh -= 1;
+Console.WriteLine($"{sb} {b} {sh} {us} {i} {ui} {l} {ul} {f} {d} {!yes} {c}");
+Console.WriteLine(c + 1);
+Console.WriteLine("x" + c + 1.5f + true + 3L);
+Console.WriteLine((char)(c + 1));
+uint q = 3000000000; int neg = -1;
+Console.WriteLine(q + neg);
+Console.WriteLine(-q);
+Console.WriteLine(1 << 33);
+Console.WriteLine(neg >> 1);
+Console.WriteLine(q >> 4);
+Console.WriteLine(~neg);
+Console.WriteLine(~q);
+Console.WriteLine((5 & 3) + (5 | 3) + (5 ^ 3));
+double huge = 1e30, m5 = -5.7, zero = 0;
+Console.WriteLine($"{(int)huge} {(uint)m5} {(byte)i} {(long)huge} {(int)m5} {(ulong)huge} {(short)i} {(byte)neg} {(int)(zero / zero)}");
+Console.WriteLine($"{1 / zero} {-1 / zero} {zero / zero} {1e16} {1.5e17} {1e-5} {100f} {1e10f} {1.0 / 3} {1f / 3}");
+Console.WriteLine($"{7 / 2} {-7 / 2} {-7 % 3} {7.5 % 2} {'a' + 'b'} {{literal}}");
+Console.WriteLine($"{Math.Sqrt(2)} {Math.Floor(-1.5)} {Math.Ceiling(1.2)} {Math.Abs(-3)} {Math.Abs(-2.5f)} {Math.Max(2, 3L)} {Math.Min(1.5, 2)} {Math.PI}");
+int[] xs = { 5, 3, 9 };
+int[] ys = new int[4];
+var zs = new List<double> { 1, 2.5 };
+List<byte> bs = new List<byte>();
+zs.Add(3); bs.Add(200); bs.Add(100);
+ys[1] = xs[2]; ys[1] += 1; ys[2]--;
+int sum = 0;
+foreach (byte x in bs) sum += x;
+foreach (var y in ys) Console.Write(y + ";");
+Console.WriteLine($" {xs.Length} {zs.Count} {zs[2]} {sum}");
+Swap(xs, 0, 2);
+Console.WriteLine(xs[0] + " " + xs[2] + " " + s.ToString() + " " + (s == "no"));
+for (int k = 0, m = 10; k < m; k += 3, m--) Console.WriteLine($"{k}-{m}");
+const long Big = 5000000000;
+long wide = i; float fl = wide; double db = fl;
+Console.WriteLine($"{Big} {wide} {fl} {db} {Fact(20)} {Fact(21)}");
+int late;
+if (wide < 0) late = 1; else late = 2;
+Console.WriteLine(late);
+const int Five = 5; uint one = 1; byte fromConst = Five * 2;
+Console.WriteLine($"{(7 / 10) - (one + 3)} {one - Five} {fromConst} {one - (1 << 3)} {(3 > 2 ? 4 : 5) - one * 9} {~5 + 6 - one}");
+uint top = 4294967294; ulong most = ulong.MaxValue; byte small = 255; ushort mid = 65535; char letter = 'z'; short minus = -5;
+Console.WriteLine($"{top + small} {small + top} {top * mid} {most + small} {most - letter} {top + minus} {top > small} {small - mid}");
+
+static void Swap(int[] a, int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
+static long Fact(int n) { return n <= 1 ? 1 : n * Fact(n - 1); }

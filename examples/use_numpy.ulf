@@ -1,0 +1,17 @@
+use python
+# Real numpy inside ulf. First: ulf add numpy
+import numpy as np
+
+# The package answers, and this function checks the answer. So the rule is proved, whatever numpy does.
+# requires: len(xs) > 0
+# ensures: result >= 0 and result < len(xs)
+def best(xs: list[float]) -> int:
+    i: int = np.argmax(xs)
+    if i < 0 or i >= len(xs):
+        return 0
+    return i
+
+marks = [71.5, 88.0, 64.25]
+a = np.array(marks)
+print("best:", best(marks), "mean:", f"{a.mean():.2f}")
+print(a.reshape((3, 1)) * np.array([1, 10]))

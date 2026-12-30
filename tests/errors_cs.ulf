@@ -1,0 +1,54 @@
+use csharp
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Text.Json;
+
+string? line = Console.ReadLine();
+Console.WriteLine(line == null ? "eof" : line);
+int? n0 = null;
+Console.WriteLine(n0.HasValue);
+n0 = 4;
+Console.WriteLine(n0.Value + 1);
+Console.WriteLine($"[{n0}] [{line}]");
+foreach (var n in new int[] { 5, -1, 0, 101 }) {
+    try {
+        int r = Check(n);
+        Console.WriteLine($"ok {r}");
+    } catch (NotFound e) {
+        Console.WriteLine("nf " + e.Message + " " + e.GetType().Name);
+    } catch (ArgumentException e) {
+        Console.WriteLine("arg " + e.Message);
+    } catch (Exception e) {
+        Console.WriteLine(e is InvalidOperationException);
+    }
+}
+foreach (var t in new string[] { "12", "x", "", "99999999999", "-3", " 8 ", "1.5", "+4" }) {
+    try { Console.WriteLine(int.Parse(t)); }
+    catch (FormatException e) { Console.WriteLine(e.Message); }
+    catch (OverflowException e) { Console.WriteLine(e.Message); }
+    finally { Console.WriteLine("f"); }
+}
+try { Console.WriteLine(File.ReadAllText("nope.txt")); } catch (FileNotFoundException) { Console.WriteLine("missing"); }
+try { File.ReadAllText("no/pe.txt"); } catch (IOException e) { Console.WriteLine(e.GetType().Name); }
+foreach (var t in new string[] { "{\"Name\":\"a\",\"Age\":1}", "{\"Name\":\"b\",\"Age\":2,\"Mail\":\"m\"}", "{\"Name\":3}", "nah", "null" }) {
+    try {
+        User? u = JsonSerializer.Deserialize<User>(t);
+        if (u != null) {
+            Console.WriteLine($"{u.Name} {u.Age} {u.Mail ?? "none"} {u.Mail?.Length}");
+            Console.WriteLine(JsonSerializer.Serialize(u));
+        } else { Console.WriteLine("null"); }
+    } catch (JsonException) { Console.WriteLine("broken"); }
+}
+string? s = Find("b");
+if (s is not null) Console.WriteLine(s.Length);
+Console.WriteLine(Find("z") is null);
+static string? Find(string k) { if (k == "b") return "bee"; return null; }
+static int Check(int n) {
+    if (n < 0) throw new NotFound($"no {n}");
+    if (n == 0) throw new ArgumentException("zero");
+    if (n > 100) throw new InvalidOperationException("big");
+    return n * 2;
+}
+class NotFound : Exception { public NotFound(string message) : base(message) { } }
+class User { public string Name { get; set; } = ""; public int Age { get; set; } public string? Mail { get; set; } }

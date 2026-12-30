@@ -1,0 +1,95 @@
+use python
+import json, os
+from typing import TypedDict
+
+class Tag(TypedDict):
+    name: str
+    size: float
+
+class User(TypedDict):
+    id: int
+    name: str
+    tags: list[Tag]
+    seen: dict[str, bool]
+
+def save(path: str, us: list[User]) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(us, f, indent=2)
+
+def first(path: str) -> str:
+    with open(path) as f:
+        for line in f:
+            if len(line) > 3:
+                return line.strip()
+    return "none"
+
+def count(path: str) -> int:
+    n = 0
+    with open(path) as f:
+        for line in f:
+            if line == "\n":
+                continue
+            n += 1
+    return n
+
+p = "ulf_test_py.json"
+text = '[{"id": 1, "name": "Zoë \\u20ac \\ud83d\\ude00", "tags": [{"name": "x", "size": 1.50}], "seen": {"b": true, "a": false}}]'
+us: list[User] = json.loads(text)
+print(us[0]["name"], us[0]["tags"][0]["size"], us[0]["seen"]["b"])
+us[0]["id"] += 41
+u: User = {"id": 2, "name": "q\"\\\n\x7f\x01", "tags": [], "seen": {}}
+us.append(u)
+save(p, us)
+print(open(p).read())
+print(first(p), count(p))
+with open(p) as f:
+    back: list[User] = json.load(f)
+print(len(back), back[1]["name"] == us[1]["name"], back[0]["id"])
+print(json.dumps(back), json.dumps(back, ensure_ascii=False))
+print(json.dumps({"a": 1, "b": [1, 2.5, "x", None, True], "c": {}, "d": []}, indent=3))
+with open(p, "a") as f:
+    f.write("end")
+    print("more", 5, sep="-", file=f)
+print(open(p).read()[-10:])
+os.remove(p)
+print(os.path.exists(p))
+
+def copy(a: str, b: str) -> int:
+    n = 0
+    with open(a) as f, open(b, "w") as g:
+        while True:
+            line = f.readline()
+            if line == "":
+                break
+            g.write(line)
+            n += 1
+    return n
+
+def until(path: str, stop: str) -> str:
+    for k in range(3):
+        with open(path) as f:
+            for line in f:
+                if line.strip() == stop:
+                    break
+                if line == "b\n":
+                    return "found b"
+            else_ = f.read()
+        if k == 1:
+            return else_
+    return ""
+
+q = "ulf_test_py2.txt"
+with open(p, "w") as f:
+    f.write("a\r\nb\rc\n\nlast")
+print(copy(p, q), until(q, "a"), len(open(q).read()))
+print(until(q, "zz"))
+with open(q) as f:
+    print(f.readlines()[-1], f.read() == "")
+for line in open(q):
+    print(line, end="|")
+open(q, "a").write("more")
+open(q, "a").write("!")
+print(open(q).read())
+os.remove(p)
+os.remove(q)
+print(os.path.isfile(q), os.path.exists("."), os.path.isfile("."))

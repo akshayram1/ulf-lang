@@ -1,0 +1,13 @@
+use js
+function sieve(n: int): int {
+  const flags: bool[] = new Array(n + 1).fill(true)
+  let count = 0
+  for (let i = 2; i <= n; i++) {
+    if (flags[i]) {
+      count++
+      for (let j = i * i; j <= n; j += i) flags[j] = false
+    }
+  }
+  return count
+}
+console.log(sieve(30000000))

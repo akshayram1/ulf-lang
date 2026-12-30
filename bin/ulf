@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import os
+import sys
+
+root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, root)
+# An installed ulf keeps its compiled Python files, to start faster. The source folder stays clean.
+sys.dont_write_bytecode = os.path.exists(os.path.join(root, "install.sh"))
+from ulf.cli import main
+
+sys.exit(main())

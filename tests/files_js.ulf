@@ -1,0 +1,33 @@
+use js
+import { readFileSync, writeFileSync, appendFileSync, existsSync, unlinkSync } from "fs"
+import * as fs from "node:fs"
+interface Item { name: string; price: number; count: int }
+interface Cart { id: int; items: Item[]; ok: boolean; notes: string[] }
+const p = "ulf_test_js.json"
+writeFileSync(p, `{"id": 7e0, "items": [{"name": "te\\u0061 <\\n>", "price": 5, "count": 2.0}], "ok": true, "notes": []}`)
+const c: Cart = JSON.parse(readFileSync(p, "utf8"))
+console.log(c.id, c.items[0].name, c.items[0].price, c.ok)
+c.items.push({ name: "é😀\u0001\u007f", price: 0.1, count: 3 })
+c.id += 1
+console.log(JSON.stringify(c))
+console.log(JSON.stringify(c, null, 2))
+appendFileSync(p, "\nmore")
+console.log(fs.readFileSync(p, "utf8").length, existsSync(p))
+unlinkSync(p)
+console.log(fs.existsSync(p))
+const m = new Map<string, int>(Object.entries(JSON.parse('{"b": 1, "10": 2, "2": 3, "b": 4, "01": 5}')))
+for (const [k, v] of m) console.log(k, v)
+m.set("1", 9)
+console.log(JSON.stringify(Object.fromEntries(m)))
+console.log(JSON.stringify({ model: "x", "max-tokens": 5, list: [1, "a", null, { a: 1e21 }], m: Object.fromEntries(m), nan: Math.sqrt(-1) }))
+function total(text: string): float {
+  const items: Item[] = JSON.parse(text)
+  let t = 0.0
+  for (const i of items) t += i.price * i.count
+  return t
+}
+console.log(total(JSON.stringify(c.items)))
+const again: Map<string, float> = new Map(Object.entries(JSON.parse('{"x": 1, "y": 2.5}')))
+console.log(again.get("y"), again.size)
+const one = JSON.parse('[1, 2]') as int[]
+console.log(one[1], JSON.stringify("a\u2028b"), JSON.stringify(one.length), JSON.stringify([]), JSON.stringify([], null, 2))

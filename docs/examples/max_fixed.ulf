@@ -1,0 +1,7 @@
+use python
+
+# ensures: result >= a and result >= b
+def biggest(a: int, b: int) -> int:
+    return a if a > b else b
+
+print(biggest(5, 3))

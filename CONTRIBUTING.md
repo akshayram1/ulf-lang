@@ -1,0 +1,32 @@
+# Working on ulf
+
+```sh
+python3 tests/run_tests.py      # all fixed tests, a few seconds
+python3 tests/cache_tests.py    # the build cache and its safety
+python3 tests/proof_tests.py    # receipts, rule changes, same, trusted proofs, and attempts to fool them
+python3 tests/project_tests.py  # programs with several files
+python3 tests/data_tests.py     # dictionaries and structs: what is refused, how programs stop, attempts to fool the prover
+python3 tests/io_tests.py       # files and JSON: what is refused, how programs stop, attempts to fool the prover
+python3 tests/error_tests.py    # errors and empty values: the same as the real language, what is refused, attempts to fool the prover
+python3 tests/net_tests.py      # requests against a server in the test itself: the same as the real language, attacks, the C part
+python3 tests/fuzz_net.py 30    # random requests, against Python, Node and .NET
+python3 tests/fuzz_errors.py 1 12 # random functions with try, throw, finally and empty values, against Python, Node and .NET
+python3 tests/fuzz_error_proofs.py 1 60 # random rules about such functions: a proved one must never be seen broken
+python3 tests/fuzz_json.py 1 12 # random types and random JSON, correct and broken, against Python, Node and .NET
+python3 tests/fuzz_data.py 1 16 # random programs with dictionaries and structs, against the real languages
+python3 tests/fuzz_text.py 1 12 # random text and input programs, against the real languages
+python3 tests/lib_tests.py 1    # libraries, called from Python, Node, C#, C and C++
+python3 tests/fuzz_proofs.py 1 12   # random attacks on "same" and --trust-proofs; use a new first number each time
+python3 tests/fuzz.py 1 12      # random programs; change 1 for different ones
+python3 bench/bench.py          # speed, about a minute
+```
+
+Only people working on ulf need Node, Clang, .NET, Go, Rust and Z3: the tests compare ulf with the real languages. Users do not need them.
+
+How the code fits together: [notes/design.md](notes/design.md). What is next: [notes/roadmap.md](notes/roadmap.md).
+
+Two rules:
+
+1. ulf prints what the real language prints, or refuses the code with a clear message. It never quietly does something else.
+   New differences must be listed in the README.
+2. The verifier may say "not proved" too often. It must never say "proved" when that is wrong. Add a test to `PROOFS` for every change to `verify.py`.

@@ -1,0 +1,37 @@
+use c
+#include <stdio.h>
+#include <stdlib.h>
+typedef struct { int x, y; } Point;
+struct Box { Point a; Point b; const char *name; double w; };
+
+static void move(Point *p, int dx) { p->x += dx; }
+int area(struct Box b) { b.a.x = 0; return (b.b.x - b.a.x) * (b.b.y - b.a.y); }
+Point mk(int x, int y) { Point p = {x, y}; return p; }
+int total(const Point *ps, int n) { int s = 0; for (int i = 0; i < n; i++) s += ps[i].x * ps[i].y; return s; }
+void two(Point *p) { move(p, 2); (*p).y = 1; }
+
+int main(void) {
+  Point p = {1, 2};
+  Point q = p;
+  move(&p, 4);
+  two(&q);
+  printf("%d %d %d %d\n", p.x, p.y, q.x, q.y);
+  struct Box b = {.name = "box", .b = {3, 4}, .w = 2.5};
+  struct Box z = {.name = "z"};
+  printf("%s %d %d %.1f %d\n", b.name, b.a.x, area(b), b.w, z.b.y);
+  Point ps[3] = {{1, 1}, {2, 2}, {3, 3}};
+  move(&ps[1], 5);
+  ps[0] = mk(9, 9);
+  ps[2].y++;
+  printf("%d\n", total(ps, 3));
+  Point *h = calloc(4, sizeof(Point));
+  h[2] = (Point){5, 6};
+  h[3] = h[2];
+  h[2].x = 1;
+  printf("%d\n", total(h, 4));
+  free(h);
+  b.a = mk(1, 1);
+  move(&b.a, 1);
+  printf("%d\n", b.a.x);
+  return 0;
+}

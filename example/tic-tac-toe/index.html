@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic-tac-toe in ulf</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --bg: #f5f3ee; --ink: #1d1d1b; --soft: #6a675f; --cell: #fff; --edge: #d8d3c7; --x: #b3261e; --o: #1f5fa8; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #171716; --ink: #f1efe9; --soft: #a9a59a; --cell: #242422; --edge: #3d3b36; --x: #ff8a80; --o: #8ab8f5; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+  main { width: min(100%, 360px); }
+  h1 { margin: 0; font-size: 28px; }
+  p { margin: 4px 0 16px; color: var(--soft); }
+  #status { margin: 0 0 12px; min-height: 27px; color: var(--ink); font-weight: 600; }
+  #board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #board button { aspect-ratio: 1; border: 1px solid var(--edge); border-radius: 10px; background: var(--cell); font: 700 52px/1 system-ui, sans-serif; cursor: pointer; }
+  #board button:disabled { cursor: default; }
+  #board button:not(:disabled):hover { border-color: var(--soft); }
+  button:focus-visible { outline: 3px solid var(--o); outline-offset: 2px; }
+  #board .x { color: var(--x); }
+  #board .o { color: var(--o); }
+  footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  #new { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg); font: 600 16px system-ui, sans-serif; cursor: pointer; }
+  #score { color: var(--soft); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tic-tac-toe</h1>
+  <p>You are X. The computer is O.</p>
+  <div id="status" role="status">Loading</div>
+  <div id="board"></div>
+  <footer><span id="score"></span><button id="new" type="button">New game</button></footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

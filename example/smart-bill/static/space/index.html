@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Bill</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Smart Bill</h1>
+    <p>Add your items. The math behind the total is proved.</p>
+  </header>
+
+  <section class="form" aria-labelledby="items-title">
+    <h2 id="items-title">Items</h2>
+    <div class="cols" aria-hidden="true"><span>Name</span><span>Price (₹)</span><span>Quantity</span></div>
+    <div id="items"></div>
+    <button id="add" type="button">Add item</button>
+    <div class="extras">
+      <label>Coupon (₹)<input id="coupon" type="number" min="0" step="0.01" value="100" inputmode="decimal"></label>
+      <label>Tax (%)<input id="tax" type="number" min="0" max="100" step="1" value="18" inputmode="numeric"></label>
+    </div>
+  </section>
+
+  <section class="slip" aria-live="polite" aria-labelledby="bill-title">
+    <h2 id="bill-title">Your bill</h2>
+    <dl>
+      <div><dt>Items</dt><dd id="subtotal">–</dd></div>
+      <div><dt>Coupon</dt><dd id="off">–</dd></div>
+      <div><dt>Tax</dt><dd id="taxed">–</dd></div>
+      <div><dt>Delivery</dt><dd id="delivery">–</dd></div>
+      <div class="total"><dt>To pay</dt><dd id="total">–</dd></div>
+    </dl>
+    <p id="note"></p>
+  </section>
+
+  <section class="proof" aria-labelledby="proof-title">
+    <h2 id="proof-title">What is proved</h2>
+    <p id="summary">Loading…</p>
+    <ul id="rules"></ul>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+use c
+#define LIMIT 120
+static const int FEE = 5;

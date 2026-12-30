@@ -1,0 +1,4 @@
+use js
+export const FEE = 5;
+export const NAME = "shop" + "!";
+export function twice(x: int): int { return x * 2; }

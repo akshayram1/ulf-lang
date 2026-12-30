@@ -1,0 +1,50 @@
+use js
+const fs = require("fs")
+
+function quote(s: string): string { return "<" + s + ">" }
+
+function vowels(s: string): int {
+  let n = 0
+  for (const c of s) { if ("aeiou".includes(c)) n++ }
+  return n
+}
+
+function hash(s: string): int {
+  let h = 0
+  for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 1000000007 }
+  return h
+}
+
+const all = fs.readFileSync(0, "utf8")
+const lines = all.split("\n")
+console.log(lines.length, all.length, quote(lines[0]))
+let total = 0
+for (const l of lines) {
+  const t = l.trim()
+  if (t !== "") { console.log("[" + t + "]", t.length, vowels(t), hash(t)) }
+}
+total = parseInt(lines[1]) + parseInt("12px") + parseInt("  -3.9", 10) + parseInt("+4")
+console.log(total)
+const s = "héllo 😀 日本"
+console.log(s.length, s[0], s[1], s.charAt(4), s.charAt(99) + ".", s.charCodeAt(6), s.charCodeAt(7), s.slice(1, 4), s.slice(-2), s.slice(4, 2) + ".", s.substring(4, 1), s.substring(-5, 2), s.substring(9))
+for (const c of s) { console.log(c, c.length) }
+console.log("  \t padded\n ".trim() + ".", "\u00a0 x".length, "abc".toUpperCase(), "ABC def".toLowerCase())
+const parts = "a,b,,c,".split(",")
+console.log(parts.length, parts.join("|"), "x".split(",")[0], "abc".split("").join("-"), "a--b--c".split("--")[2])
+console.log("banana".indexOf("an"), "banana".indexOf("x"), "héé😀z".indexOf("z"), "banana".indexOf(""))
+console.log("banana".startsWith("ban"), "banana".endsWith("na"), "banana".includes("nan"), "banana".replace("an", "AN"), "banana".replaceAll("an", "AN"), "banana".replaceAll("a", ""))
+console.log("abc" < "abd", "abc" < "ab", "Z" < "a", "é" > "z", "\uffff" < "😀", "a" <= "a", "b" >= "c", "abc" === "abc", "abc" !== "abd")
+console.log(Number("42"), Number(" 1.5 "), Number(""), Number("abc"), Number("1e3"), Number("-.5"), Number("5."), Number("-Infinity"), Number("1_0"), Number("12px"))
+console.log("ab".repeat(3), "z".repeat(0) + "!", String.fromCharCode(65), String.fromCharCode(8364), String.fromCharCode(65601))
+const names: string[] = ["zoe", "adam"]
+names.push("eve")
+names[0] = names[1] + "!"
+const copy = names[0]
+names[0] = "changed"
+console.log(names.join(" "), copy, names.length, names.includes("eve"), names.includes("bob"), ["x", "y"][1])
+const nums = [3, 5]
+console.log(nums.includes(5), nums.includes(4))
+let line = ""
+for (let i = 0; i < 5; i++) { line += i + "," }
+line = line + line
+console.log(line, line.length, `${line.length}${"x".length}`, (line + "abc").length)

@@ -1,0 +1,6 @@
+use csharp
+int Total(Cart c) { int t = 0; foreach (var kv in c.Items) t += kv.Value; return t; }
+class Cart {
+  public Dictionary<string, int> Items { get; set; } = new();
+  public void Put(string name, int n) { Items[name] = Items.GetValueOrDefault(name) + n; }
+}

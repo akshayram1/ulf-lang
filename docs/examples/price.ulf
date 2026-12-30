@@ -1,0 +1,9 @@
+use python
+
+# requires: price >= 0 and price <= 100000000
+# requires: percent >= 0 and percent <= 100
+# ensures: result >= 0 and result <= price
+def discount(price: int, percent: int) -> int:
+    return price - price * percent // 100
+
+print(discount(500, 10))

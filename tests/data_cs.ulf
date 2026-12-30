@@ -1,0 +1,61 @@
+use csharp
+using System;
+using System.Collections.Generic;
+
+var d = new Dictionary<string, int> { ["a"] = 1, ["b"] = 2 };
+d["c"] = 3;
+d.Add("d", 4);
+d["a"]++;
+d.Remove("b");
+d.Remove("c");
+d.Add("e", 5);
+d["f"] = 6;
+d["g"] = 7;
+foreach (var kv in d) Console.WriteLine($"{kv.Key} {kv.Value}");
+foreach (var (k, v) in d) Console.WriteLine(k + v);
+foreach (KeyValuePair<string, int> kv in d) Console.WriteLine(kv.Value + 1);
+foreach (var k in d.Keys) Console.WriteLine(k);
+foreach (int v in d.Values) Console.WriteLine(v);
+if (d.TryGetValue("a", out var got)) Console.WriteLine(got);
+if (!d.TryGetValue("zz", out int no)) Console.WriteLine("none " + no);
+Console.WriteLine($"{d.Count} {d.ContainsKey("a")} {d.GetValueOrDefault("q")} {d.GetValueOrDefault("q", 8)}");
+var p = new Point { X = 1, Y = 2 };
+p.Move(3);
+Add(p, 5);
+Console.WriteLine($"{p.X} {p.Y} {p.Sum()}");
+var s = new Spot { X = 1 };
+var t = s;
+t.X = 9;
+Bump(s);
+s.Go();
+Console.WriteLine($"{s.X} {t.X}");
+var r = new Rec(1, "x");
+var r2 = r with { A = 1 };
+Console.WriteLine(r == r2);
+var ps = new List<Point> { new Point { X = 4, Y = 4 }, new Point { X = 5, Y = 5 } };
+ps.Add(new Point { X = 6 });
+ps[0].X = 7;
+ps[1].Move(1);
+foreach (var q in ps) Console.WriteLine(q.Sum());
+var g = new Dictionary<int, List<int>>();
+for (int i = 0; i < 6; i++) {
+  if (!g.ContainsKey(i % 2)) g[i % 2] = new List<int>();
+  g[i % 2].Add(i);
+}
+foreach (var (k2, v2) in g) Console.WriteLine($"{k2} {v2.Count} {v2[2]}");
+d.Clear();
+Console.WriteLine(d.Count);
+d.Add("x", 1);
+
+void Add(Point p, int n) { p.X += n; }
+void Bump(Spot s) { s.X += 100; }
+
+class Point {
+  public int X { get; set; }
+  public int Y = 3;
+  public string Name = "p";
+  public int Sum() { return X + Y; }
+  public void Move(int n) { X += n; this.Y -= 1; }
+}
+struct Spot { public int X; public void Go() { X++; } }
+record Rec(int A, string B);

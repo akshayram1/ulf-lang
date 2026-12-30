@@ -1,0 +1,4 @@
+use c
+typedef struct { double x; double y; } Vec;
+void scale(Vec *v, double k) { v->x *= k; v->y *= k; }
+double dot(Vec a, Vec b) { return a.x * b.x + a.y * b.y; }

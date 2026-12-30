@@ -1,0 +1,67 @@
+use js
+import { readFileSync } from "node:fs"
+
+class NotFound extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "NotFound"
+  }
+}
+class Plain extends Error {}
+
+interface User { name: string; age: int; email?: string; boss: string | null }
+
+function find(xs: User[], n: string): User | null {
+  for (const u of xs) {
+    if (u.name === n) { return { ...u } }
+  }
+  return null
+}
+function check(n: int): int {
+  if (n < 0) throw new NotFound(`no ${n}`)
+  if (n === 0) throw new RangeError("zero")
+  if (n > 100) throw new Plain("big")
+  if (n === 50) throw new Error()
+  return n * 2
+}
+for (const n of [5, -1, 0, 101, 50]) {
+  try {
+    const r = check(n)
+    console.log("ok", r)
+  } catch (e) {
+    if (e instanceof NotFound) { console.log("nf", e.message, e.name) }
+    else if (e instanceof RangeError) { console.log("range", e.message) }
+    else { console.log("other", (e as Error).message, String(e), `${e}`) }
+  } finally {
+    console.log("fin", n)
+  }
+}
+function load(p: string): string {
+  try { return readFileSync(p, "utf8") } catch (e: unknown) { return "failed: " + (e as Error).message }
+}
+console.log(load("nope.txt"))
+console.log(load("."))
+const us: User[] = []
+for (const t of ['{"name":"a","age":1,"boss":null}', '{"name":"b","age":2,"email":"m","boss":"x"}', '{"name":']) {
+  try {
+    const u: User = JSON.parse(t)
+    console.log(u.email ?? "none", u.boss ?? "top", u.email === undefined, u.boss === null)
+    console.log(JSON.stringify(u))
+    us.push(u)
+  } catch { console.log("broken") }
+}
+for (const n of ["a", "b", "c"]) {
+  const u = find(us, n)
+  if (u !== null) { console.log(u.name, u.email, u.boss) } else { console.log("no", n) }
+  if (!u) continue
+  console.log(u.age)
+}
+const m = new Map<string, int>()
+m.set("k", 4)
+const v: int | undefined = m.get("k")
+const w: int | undefined = m.get("q")
+console.log(v, w, w ?? 9, v === undefined)
+let s: string | null = null
+console.log(s)
+s = "hey"
+console.log(s.length, s?.length)

@@ -1,0 +1,12 @@
+use js
+import { total, tax as vat, RATE } from "./shop/money_js.ulf";
+import * as cfg from "./config_js.ulf";
+const LIMIT = 60 * 2;
+
+// requires: n >= 0 && n <= 1000
+// ensures: result >= n
+function bill(n: int): int { return total(n, 2) + cfg.FEE; }
+
+function helper(x: int): int { return x + LIMIT; }
+
+console.log(bill(10), vat(1000), helper(5), cfg.NAME, RATE, cfg.twice(4));

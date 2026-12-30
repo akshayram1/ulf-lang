@@ -1,0 +1,20 @@
+use c
+#include <stdio.h>
+long mandel(long size, long limit) {
+    long total = 0;
+    for (long py = 0; py < size; py++) {
+        for (long px = 0; px < size; px++) {
+            double cx = px * 3.0 / size - 2.0, cy = py * 3.0 / size - 1.5, x = 0, y = 0;
+            long n = 0;
+            while (n < limit && x * x + y * y <= 4.0) {
+                double t = x * x - y * y + cx;
+                y = 2.0 * x * y + cy;
+                x = t;
+                n++;
+            }
+            total += n;
+        }
+    }
+    return total;
+}
+int main(void) { printf("%ld\n", mandel(900, 200)); return 0; }
