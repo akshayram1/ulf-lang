@@ -1,0 +1,74 @@
+use python
+from dataclasses import dataclass
+
+# Build the game for a web page with ulf build snake.ulf --lib --target browser.
+# The head is first. Cells are numbered left to right on a 28 by 14 board.
+@dataclass
+class Game:
+    body: list[int]
+    direction: str
+    food: int
+    status: str
+
+def start() -> Game:
+    return Game([181, 180, 179, 178, 206, 234, 233, 232, 231, 230], "right", 187, "playing")
+
+# Look for the first free cell from a random starting point.
+# requires: seed >= 0 and seed < 392
+def next_food(body: list[int], seed: int) -> int:
+    for i in range(392):
+        cell = (seed + i) % 392
+        if cell not in body:
+            return cell
+    return -1
+
+# touches: nothing
+# requires: len(game.body) > 0 and len(game.body) <= 392
+# requires: game.body[0] >= 0 and game.body[0] < 392
+# requires: seed >= 0 and seed < 392
+def step(game: Game, turn: str, seed: int) -> Game:
+    if game.status != "playing":
+        return Game([c for c in game.body], game.direction, game.food, game.status)
+    direction = game.direction
+    if turn == "left" and direction != "right":
+        direction = turn
+    elif turn == "right" and direction != "left":
+        direction = turn
+    elif turn == "up" and direction != "down":
+        direction = turn
+    elif turn == "down" and direction != "up":
+        direction = turn
+
+    head = game.body[0]
+    x = head % 28
+    y = head // 28
+    if direction == "left":
+        x -= 1
+    elif direction == "right":
+        x += 1
+    elif direction == "up":
+        y -= 1
+    else:
+        y += 1
+
+    if x < 0 or x >= 28 or y < 0 or y >= 14:
+        return Game([c for c in game.body], direction, game.food, "over")
+    cell = y * 28 + x
+    # The tail vacates its cell unless we just ate.
+    keep = len(game.body) if cell == game.food else len(game.body) - 1
+    body = [cell]
+    for i in range(keep):
+        if game.body[i] == cell:
+            return Game([c for c in game.body], direction, game.food, "over")
+        body.append(game.body[i])
+    food = game.food
+    if cell == food:
+        food = next_food(body, seed)
+    return Game(body, direction, food, "won" if food == -1 else "playing")
+
+# A six-move replay for ulf run. The website calls step on each tick.
+game = start()
+for tick in range(6):
+    if len(game.body) > 0 and len(game.body) <= 392 and 0 <= game.body[0] < 392:
+        game = step(game, "right", 90)
+print(game.status, len(game.body))

@@ -1,0 +1,13 @@
+{
+  // Static site with a visit and download counter. Deploy from this folder: npx wrangler deploy
+  "name": "ulf",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/ulf-0.1.0.tar.gz", "/ulf-website.zip"]
+  },
+  // Wrangler creates this database on the first deploy and writes its id here.
+  "d1_databases": [{ "binding": "DB", "database_name": "ulf-stats" }]
+}

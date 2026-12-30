@@ -1,0 +1,9 @@
+use python
+
+# always: value >= 1 and value <= 12
+Month = int
+
+def next_month(m: Month) -> Month:
+    return 1 if m == 12 else m + 1
+
+print(next_month(12))

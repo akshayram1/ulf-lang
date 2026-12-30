@@ -1,0 +1,623 @@
+use c
+// A repeatable sky. Return the next value in the sequence.
+// requires: seed >= 0 && seed < 2147483647
+// ensures: result >= 0 && result < 2147483647
+long next_seed(long seed) {
+    return (seed * 48271) % 2147483647;
+}
+
+use csharp
+// The waves repeat evenly over the 720 pixel tile.
+// requires: x >= 0 && x <= 720 && layer >= 0 && layer <= 3
+// ensures: result >= 180 && result <= 340
+static long Ridge(long x, long layer) {
+    long wave = (x + 41 * layer) % 180;
+    if (wave > 90) wave = 180 - wave;
+    long peak = (x + 21 * layer) % 144;
+    if (peak > 72) peak = 144 - peak;
+    long ledge = (x + 17 * layer) % 48;
+    if (ledge > 24) ledge = 48 - ledge;
+    return 272 + layer * 19 - wave * (4 - layer) / 7 - peak / 3 - ledge / 2;
+}
+
+use js
+// Draw the highlights of a star and the stepped outline of a fir.
+function star(x: int, y: int, large: boolean): string {
+    if (large) return `M${x} ${y}h2v2h2v1h-2v2h-2v-2h-2v-1h2z`
+    return `M${x} ${y}h1v1h-1z`
+}
+
+function fir(x: int, y: int, h: int): string {
+    const r = Math.floor(h / 6)
+    return `M${x} ${y}l${r} ${h}h-${2 * r}z`
+}
+
+use python
+import sys
+
+# The entry point is at the bottom. Run "ulf run site.ulf > index.html".
+# All markup comes from this program. No template engine or server is needed.
+
+def stars() -> str:
+    paths = ""
+    seed = 492
+    # invariant: seed >= 0 and seed < 2147483647
+    for layer in range(3):
+        points = ""
+        # invariant: seed >= 0 and seed < 2147483647
+        for i in range(94):
+            seed = next_seed(seed)
+            x = seed % 720
+            seed = next_seed(seed)
+            y = seed % 236
+            if y < 84 or y > 213 or x < 310:
+                points += star(x, y, layer == 2 and i % 8 == 0)
+        opacity = ["0.25", "0.5", "0.85"]
+        paths += f'<path opacity="{opacity[layer]}" d="{points}"/>'
+    return '<g fill="#b2d6ff">' + paths + '</g>'
+
+def forest() -> str:
+    colors = ["#153d89", "#0b2558", "#06142f", "#020612"]
+    scene = ""
+    seed = 81
+    # invariant: seed >= 0 and seed < 2147483647
+    for layer in range(4):
+        path = "M0 320"
+        trees = ""
+        # invariant: seed >= 0 and seed < 2147483647
+        for x in range(0, 720, 2):
+            seed = next_seed(seed)
+            y = Ridge(x, layer) + seed % 4
+            path += f"V{y}h2"
+            if layer > 0:
+                h = 3 + seed % (7 * layer)
+                trees += fir(x, y - h + 5, h)
+        scene += f'<g class="ridge" fill="{colors[layer]}"><path id="ridge{layer}" d="{path}V320z{trees}"/><use href="#ridge{layer}" x="-720"/></g>'
+    return scene
+
+def landscape() -> str:
+    return f"""<div class="night" aria-hidden="true">
+    <svg class="sky" viewBox="0 0 720 320" preserveAspectRatio="none" shape-rendering="crispEdges">
+      {stars()}
+      {forest()}
+    </svg>
+    <svg class="sky-moon" viewBox="0 0 64 64" shape-rendering="crispEdges">
+      <defs>
+        <linearGradient id="moonlight" x2="0" y2="1">
+          <stop stop-color="var(--moon-top)"/>
+          <stop offset=".5" stop-color="var(--moon-mid)"/>
+          <stop offset="1" stop-color="var(--moon-base)"/>
+        </linearGradient>
+      </defs>
+      <g>
+        <path fill="url(#moonlight)" d="M25 0h14v1h5v2h4v2h3v2h3v3h3v3h2v3h2v4h2v5h1v14h-1v5h-2v4h-2v3h-2v3h-3v3h-3v2h-3v2h-4v2h-5v1H25v-1h-5v-2h-4v-2h-3v-2h-3v-3H7v-3H5v-3H3v-4H1v-5H0V25h1v-5h2v-4h2v-3h2v-3h3V7h3V5h3V3h4V1h5z"/>
+        <path fill="#2562c8" opacity=".2" d="M9 17h4v-4h5v-2h6v4h-3v4h-5v5h-4v3H5v-5h4zM23 19h5v3h-5zM15 29h4v3h-4zM40 6h4v2h4v3h-6V9h-2zM44 23h6v-4h5v3h3v5h-5v4h-5v-3h-4zM39 32h5v3h-5zM25 40h7v4h-7z"/>
+        <path fill="white" opacity=".48" d="M16 5h5V3h7v2h-6v2h-6zM7 28h6v1H7zM27 13h3v2h-3zM50 14h3v3h-3zM34 25h2v2h-2z"/>
+      </g>
+    </svg>
+    <img class="wolf" src="wolf.webp" width="1774" height="887" fetchpriority="high" alt="">
+  </div>"""
+
+def header(url: str, css: str, js: str, data: str, panels: str) -> str:
+    images = ""
+    if url != "":
+        images = f"""<meta property="og:url" content="{url}">
+<meta property="og:image" content="{url}social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ulf — Five languages. One binary.">
+<meta name="twitter:image" content="{url}social.png">"""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<script>
+try {{
+  if (localStorage.getItem("ulf-theme") === "light") document.documentElement.dataset.theme = "light"
+}} catch {{}}
+</script>
+<meta name="generator" content="ulf 0.1.0">
+<title>ulf — Five languages. One binary.</title>
+<meta name="description" content="Mix Python, JavaScript, C, C# and Java functions in one .ulf file. Prove rules with Z3, build a native app or library, and try compiled ulf in the browser.">
+<meta property="og:title" content="ulf — Five languages. One binary.">
+<meta property="og:description" content="Mix Python, JavaScript, C, C# and Java in one .ulf file. Test your code, check the rules and compile a native app.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ulf — Five languages. One binary.">
+<meta name="twitter:description" content="Write functions in five languages, check their rules and compile one native app.">
+{images}
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css{css}">
+<script type="application/json" id="demo-data" data-panels="{panels}">{data}</script>
+<script type="module" src="app.js{js}"></script>
+</head>
+<body id="top">
+<header>
+  <div class="wrap mast">
+    <nav aria-label="Main">
+      <a href="#bench">benchmarks</a><a href="#mix">examples</a><a href="#verification">verification</a><a href="#guide">docs</a>
+    </nav>
+    <div class="mast-actions">
+      <a class="repo" href="https://github.com/akshayram1/ulf-lang" aria-label="GitHub repository" title="GitHub repository">
+        <svg width="19" height="19" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+        </svg>
+      </a>
+      <button id="theme" aria-label="Light mode" aria-pressed="false" title="Switch to light mode">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+          <path class="sun" d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4 4h3v3H4zM17 4h3v3h-3zM4 17h3v3H4zM17 17h3v3h-3zM9 7h6v2h2v6h-2v2H9v-2H7V9h2z"/>
+          <path class="moon" d="M8 2h5v2h-3v7h2v2h2v1h6v-2h2v4h-2v3h-3v2H7v-2H4v-3H2V8h2V5h4zM17 2h2v2h2v2h-2v2h-2V6h-2V4h2z"/>
+        </svg>
+      </button>
+      <button id="sound" aria-pressed="false" aria-label="Sound effects" title="Toggle sound effects">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="wave" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>"""
+
+def hero() -> str:
+    return f"""<div class="hero">
+  {landscape()}
+  <div class="wrap">
+    <h1 aria-label="ulf">
+      <svg viewBox="0 0 176 56" fill="currentColor" aria-hidden="true">
+        <path d="M12 3h19v6H12zM4 14h27v6H4zM0 25h31v6H0zM13 36h18v6H13z"/>
+        <path d="M35 3h14v37h15V3h14v43h-6v6H41v-6h-6zM85 3h14v37h26v12H85zM131 3h42v12h-28v8h23v12h-23v17h-14z"/>
+      </svg>
+    </h1>
+    <p class="tagline"><a href="#bench">Wildly fast.</a> Five languages. One binary.</p>
+    <p>Call a <b>Python</b> function from <b>JavaScript</b>. Mix in <b>C</b>, <b>C#</b> and <b>Java</b>. Compile one <code>.ulf</code> file into a native app.</p>
+    <div class="quick-check">
+      <pre id="hero-code"></pre>
+      <a href="#rules">ulf check max.ulf</a>
+      <pre id="hero-result"></pre>
+    </div>
+    <p class="lesson">Tests try some inputs. ulf checks the rule for every allowed input.</p>
+    <p class="notice"><a href="#limits">v0.1.0 · early alpha</a> · tested on Apple Silicon</p>
+    <div class="ai-setup">
+      <button type="button" id="ai-copy" class="ai-button" aria-label="AI — copy setup prompt">
+        <svg viewBox="0 0 320 112" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="wolf-coat" x2="0" y2="1">
+              <stop stop-color="#73c7ff"/>
+              <stop offset=".23" stop-color="#3885ff"/>
+              <stop offset=".38" stop-color="#1255ce"/>
+              <stop offset=".6" stop-color="#0b47c1"/>
+              <stop offset=".86" stop-color="#287aff"/>
+              <stop offset="1" stop-color="#79c9ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Trailing pixels, far legs and far ear. -->
+          <path fill="#3885ff" d="M1 28h4v3H1zM11 28h35v3H11zM22 20h5v3h-5zM32 20h23v3H32zM5 40h12v3H5zM2 51h29v3H2zM36 51h19v3H36zM18 60h4v3h-4zM9 72h6v3H9zM20 72h35v3H20zM3 83h18v3H3z"/>
+          <path fill="#174baf" stroke="#3885ff" stroke-width="2" d="M90 56l-23 10H51L28 86h-6l-6 6h17l24-15h38l24-19zM215 57l25 15h52l14 9h11l-3-7-17-8-42-5-17-14zM254 21l-1-17 21 20z"/>
+          <!-- The near paws frame a broad, uninterrupted body for the label. -->
+          <path fill="url(#wolf-coat)" stroke="#61afff" stroke-width="1.5" stroke-linejoin="round" d="M88 35L63 23H44l8 4-18 5h8L17 46h22l-7 4 26-2-7 6 31-9-10 15 9-3-7 10 14-4-11 13-16 7-16 15h-7l-7 7h20l20-14 33-9 29-14h42l19 6-4-5 25 8-3-5 10 4-5 5 22-3 35 8 15 10h15l-3-7-21-13-38-11-6-10 14 3-4-5 14 2-3-4 15-2 19 6h9l9-8-23-13-3-7-16-9-13-5-19-11 4 15-22-6 7 6-24-2 9 5-25 3 10 3-24 4-15-3 4 4-31-5 5 4-23-2 6 4-14-1z"/>
+          <path fill="#3885ff" d="M25 44l34-15 25 9-28-4zM82 57l14-18 24-6-23 12zM174 30l36-9 22 8-22-3zM191 65l27 5-5-6 23 7-10 3zM80 79l16-15 25-1-22 8zM240 43l29-7 13 8-17-2z"/>
+          <path fill="#082e87" d="M241 11l6 13 12 1zM249 28l23 2 14 10-19-4-15 2 8-5zM302 44l7 3-5 5-5-5zM274 45l18 6h10l-9 2zM236 57l-5-13-9-6 10 3-4-6 12 9-4-1z"/>
+          <path fill="#a2dcff" d="M30 40l21-11 12-1zM80 48l13-13 13-2-12 5zM196 24l17-6 14 4-14-1zM249 48l18-8 12 4-12-1zM238 66l39 11 12 8-14-6zM43 102h6v3h-6zM294 93h5v3h-5z"/>
+          <path fill="white" d="M268 31l10 4h-6z"/>
+        </svg>
+        <span id="ai-label">AI</span>
+      </button>
+    </div>
+    <div class="links">
+      <a href="ulf-0.1.0.tar.gz" download>download ulf ↓</a>
+      <a href="#mix">try it live ↓</a>
+      <button id="source">built with ulf ↗</button>
+    </div>
+  </div>
+</div>
+<div id="ai-toast" role="status" aria-atomic="true"></div>
+<noscript>Enable JavaScript to try the demos and view benchmark results.</noscript>"""
+
+def heading(title: str, text: str) -> str:
+    return f'<div class="intro"><h2>{title}</h2><p>{text}</p></div>'
+
+def playground() -> str:
+    intro = heading("Mix languages in one file", "Click a gem to score. JavaScript calls Python, C counts the points and C# doubles them.")
+    return f"""<section class="wrap chapter" id="mix">
+    {intro}
+    <div class="editor">
+      <div class="source-pane">
+        <div class="filebar"><span><i aria-hidden="true">&lt;/&gt;</i> arcade.ulf</span><a href="examples/arcade.ulf" download>Download ↓</a></div>
+        <div class="tabs" id="languages" role="group" aria-label="Source language"></div>
+        <pre id="mixed-code"></pre>
+      </div>
+      <div class="live-pane">
+        <div class="filebar"><span><i class="dot"></i>Live output</span><a href="#wasm">WebAssembly</a></div>
+        <div class="arcade">
+          <button class="gem" id="gem" aria-label="Collect a gem" title="Collect a gem">
+            <svg viewBox="0 0 60 52" shape-rendering="crispEdges" aria-hidden="true">
+              <path fill="#296cff" d="M10 4h40v5h5v5h5v10h-5v5h-5v5h-5v5h-5v5h-5v5H25v-5h-5v-5h-5v-5h-5v-5H5v-5H0V14h5V9h5z"/>
+              <path fill="#8fcaff" d="M10 4h40v5H10zM5 9h15v5H5zm-5 5h15v5H0zm20 5h20L30 46z"/>
+              <path fill="#1043c2" d="M40 19h20L32 47zM20 9h20l5 10H15z"/>
+              <path fill="white" d="M10 9h10v5H10zM5 14h5v5H5zM23 14h14v5H23z"/>
+            </svg>
+          </button>
+          <div class="score"><small>Score</small><output id="score" aria-live="polite">…</output></div>
+          <div class="stepper"><button id="minus" aria-label="Remove gem">−</button><output id="gems">3</output><button id="plus" aria-label="Add gem">+</button></div>
+          <label><input type="checkbox" id="bonus" checked>2× bonus</label>
+        </div>
+        <div id="call" class="status"></div>
+      </div>
+    </div>
+  </section>"""
+
+def video() -> str:
+    return """<section class="wrap chapter" id="film">
+    <div>
+      <h2>ulf in 3 minutes</h2>
+      <p>What happens when a coupon is worth more than the order?</p>
+      <p>Watch ulf find the input that breaks the rule. A proof covers only the rules you write.</p>
+      <div class="links" id="moments">
+        <button data-at="29.5">0:29 proof</button>
+        <button data-at="59.5">0:59 rules on types</button>
+        <button data-at="68.5">1:08 tests</button>
+        <button data-at="86.5">1:26 five languages</button>
+        <button data-at="111.5">1:51 pip and npm</button>
+        <button data-at="123">2:03 many requests</button>
+        <button data-at="134">2:14 next to Blood</button>
+        <button data-at="149">2:29 speed</button>
+      </div>
+    </div>
+    <iframe src="https://www.youtube-nocookie.com/embed/LVLzQBJHx-4?rel=0" title="ulf product walkthrough" width="1280" height="720" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  </section>"""
+
+def benchmark() -> str:
+    return """<section class="wrap chapter" id="bench">
+      <div class="bench-lead">
+        <h2>Benchmarks</h2>
+        <p id="comparison"></p>
+        <p>Same input, same answer. Open any row to see the code.</p>
+        <button class="link" id="all-results">full results &amp; method ↗</button>
+      </div>
+      <div class="panel">
+        <div class="tabs" id="workload" role="group" aria-label="Benchmark workload"></div>
+        <div class="between bench-tools"><span id="work"></span><button id="toggle-sources">show all code</button></div>
+        <div class="chart-title"><span>Implementation</span><span>Time · lower is better</span><span>time ratio</span></div>
+        <div id="chart"></div>
+        <p class="fine">Time ratio = other time ÷ ulf time. Each pair has its own scale. Apple Silicon · includes startup · best of 7, CPython once.</p>
+      </div>
+  </section>"""
+
+
+def verification() -> str:
+    intro = heading("Verification", "Write rules in comments. Let ulf find the inputs that break them, then see what it can prove after your fix.")
+    return f"""<section id="verification" class="wrap chapter">
+    {intro}
+    <div id="checks" class="tabs" role="group" aria-label="Verification tools"></div>
+    <article id="rules" class="check-panel">
+    <div><h3>Prove a rule</h3><p>Write a rule in a comment. <b>ulf check</b> asks Z3 to prove it for every allowed input, find a counterexample or report “not proved”.</p><p>A passing test can still hide a bug. Try the fix, then tighten the rule.</p></div>
+    <div>
+      <div class="tabs" id="proof" role="group" aria-label="Proof example"></div>
+      <div class="compare" id="verdict" aria-live="polite"></div>
+      <pre id="proof-code"></pre>
+      <p class="fine" id="proof-note"></p>
+    </div>
+    </article>
+    <article id="tests" class="check-panel" hidden>
+    <div><h3>What comes after December?</h3>
+      <p>Adding one works until month 12. <code>ulf test</code> tries many allowed inputs and reports one that breaks the <code>assert</code>.</p>
+      <p><code>ulf check</code> tries to prove the assertion for every allowed input. A passing test alone can’t do that.</p>
+      <a href="examples/calendar_test.ulf" download>calendar_test.ulf ↓</a>
+    </div>
+    <div><pre id="tests-code"></pre><pre class="recording" id="tests-result"></pre></div>
+    </article>
+    <article id="types" class="check-panel" hidden>
+    <div><h3>Write the range once</h3>
+      <p>A <code>Month</code> must be between 1 and 12. ulf checks that rule wherever the type is used, including parameters, results, fields and list items.</p>
+      <p>December wraps to January. If ulf can’t prove a value fits, it warns and checks when the value is stored.</p>
+      <a href="examples/month.ulf" download>month.ulf ↓</a>
+    </div>
+    <div><pre id="types-code"></pre><pre class="recording" id="types-result"></pre></div>
+    </article>
+    <article id="model" class="check-panel" hidden>
+    <div><h3>Can a shipped order go unpaid?</h3>
+      <p>Two payments cover the price. Shipping requires full payment, but a refund can still wipe it out after shipping.</p>
+      <p><code>ulf model</code> explores the allowed steps and shows the shortest sequence that breaks <code>always_paid</code>.</p>
+      <p>Try adding <code># requires: not o.shipped</code> above <code>refund</code> and run it again.</p>
+      <a href="examples/order.ulf" download>order.ulf ↓</a>
+    </div>
+    <div>
+      <pre class="recording" id="model-result"></pre>
+      <details><summary>View order.ulf</summary><pre id="model-code"></pre></details>
+    </div>
+    </article>
+    <article id="touches" class="check-panel" hidden>
+    <div><h3>Why did a preview write a file?</h3>
+      <p><code># touches: nothing</code> means this function can only calculate. That limit also applies to the functions it calls.</p>
+      <p><code>ulf check</code> follows <code>preview</code> into <code>save</code> and points to the line that opens the file for writing.</p>
+      <a href="examples/touches.ulf" download>touches.ulf ↓</a>
+    </div>
+    <div><pre id="touches-code"></pre><pre class="recording" id="touches-result"></pre></div>
+    </article>
+    <article id="guards" class="check-panel">
+    <div><h3>Check every call</h3><p>Library calls check <b>requires</b> every time. Slide outside the allowed range and the compiled function refuses the call.</p><p>ulf also checks for overflow, division by zero, bad indices and missing keys.</p></div>
+    <div>
+      <div class="between"><label for="count">gems allowed · 0 through 99</label><output id="num"></output></div>
+      <input id="count" type="range" min="-10" max="110" value="100">
+      <div class="status" id="guard-result" aria-live="polite"></div>
+      <pre id="guard-code"></pre>
+    </div>
+    </article>
+    <article id="same" class="check-panel">
+    <div><h3>Compare two functions</h3><p>Moving a function from C to Python? <b>ulf same</b> compares whole-number functions across the inputs their rules allow.</p><p>Change one line and see which input breaks the rewrite.</p></div>
+    <div><div class="tabs" id="translation" role="group" aria-label="Translation example"></div><pre id="translation-code"></pre><div class="status" id="same-result"></div></div>
+    </article>
+    <article id="receipt" class="check-panel">
+    <div><h3>Inspect the receipt</h3><p>Builds come with a JSON receipt. It records the source, program, tools and proof results.</p><p>Compare the files in this page to their recorded hashes. <b>ulf receipt</b> also repeats the proofs locally.</p></div>
+    <div>
+      <div class="between"><a href="wasm/arcade.wasm.proof.json" download>arcade.wasm.proof.json ↓</a><button class="link" id="verify">check files ↗</button></div>
+      <div id="hashes"></div><div class="status" id="verified" role="status"></div>
+      <p class="fine">Unsigned. Matching files don’t establish who built them. Proving the score stays within bounds still leaves its exact value open.</p>
+    </div>
+    </article>
+  </section>"""
+
+def apps() -> str:
+    intro = heading("WebAssembly", "Build a browser library with <code class='command'>ulf build --lib --target browser</code>. JavaScript handles the controls and ulf runs the calculations.")
+    return f"""<section class="wrap chapter" id="apps">
+    {intro}
+    <article id="snake">
+      <div>
+        <h3>Play Snake</h3>
+      <p>Catch the white gems. Avoid the walls and your own body.</p>
+        <p id="snake-help">Use the arrow keys or swipe to turn. Press space to pause.</p>
+        <p>Each turn sends a list of cells and a direction to <code>snake.ulf</code>. Its <code>step</code> function returns the next game state.</p>
+        <a href="examples/snake.ulf" download>snake.ulf ↓</a>
+      </div>
+      <div>
+        <div class="between gamebar">
+          <button id="snake-toggle" disabled>Play</button>
+          <span id="snake-status" role="status"></span>
+          <span>Score <output id="snake-score">0</output></span>
+        </div>
+        <canvas id="snake-board" width="896" height="448" tabindex="0" aria-label="Snake game" aria-describedby="snake-help"></canvas>
+      </div>
+    </article>
+    <div class="twins">
+    <article id="wasm" class="demo">
+    <div><h3>Explore a fractal</h3><p>Every pixel here calls a Python function compiled by ulf. JavaScript paints the result.</p><p><b>Click to zoom</b> into the Mandelbrot set.</p><a href="examples/fractal.ulf" download>fractal.ulf ↓</a></div>
+    <div>
+      <div class="between"><span id="zoom">1×</span><button class="link" id="reset">reset ↺</button></div>
+      <canvas tabindex="0" role="button" aria-label="Mandelbrot set. Click to zoom in, use arrows to pan, plus or minus to zoom." id="mandel" width="540" height="252"></canvas>
+      <pre id="fractal-code"></pre>
+    </div>
+    </article>
+    <article id="checkout" class="demo">
+    <div><h3>Try a checkout</h3><p>Try the Smart Bill example. The UI is plain HTML. Six compiled ulf functions handle the money in whole paise.</p>
+      <p><b>Drag the coupon past the subtotal.</b> The rules guarantee the discounted price never goes below zero.</p>
+      <a href="examples/checkout.ulf" download>checkout.ulf ↓</a> · <a href="https://huggingface.co/spaces/Akshayram1/smart-bill">live app ↗</a></div>
+    <div>
+      <div class="checkout">
+        <div>
+          <div class="between"><label for="quantity">ulf tees · ₹500 each</label><output id="qty"></output></div>
+          <input id="quantity" type="range" min="1" max="5" value="2">
+          <div class="between"><label for="coupon">coupon</label><output id="coupon-value"></output></div>
+          <input id="coupon" type="range" min="0" max="3000" value="250" step="50">
+        </div>
+        <div>
+          <div class="between">subtotal <output id="subtotal"></output></div>
+          <div class="between">after coupon <output id="discounted"></output></div>
+          <div class="between">tax · 18% <output id="tax"></output></div>
+          <div class="between">delivery <output id="shipping"></output></div>
+          <div class="between">total <output id="pay" aria-live="polite"></output></div>
+        </div>
+      </div>
+      <pre id="coupon-code"></pre>
+    </div>
+    </article>
+    </div>
+  </section>"""
+
+def more_python() -> str:
+    return """<section class="wrap chapter" id="python">
+    <h2>More Python, and a web server</h2>
+    <article class="tool">
+      <div>
+        <h3>Write ordinary Python.</h3>
+        <p>Defaults, keyword arguments, sorting, tuples, sets, lambdas and simple classes now compile to native code. Many type hints can be left out.</p>
+        <p><code>ulf compare examples/native_python.ulf</code></p>
+        <a href="examples/native_python.ulf" download>native_python.ulf ↓</a>
+      </div>
+      <pre># discount(price, off) is defined above, with its rules
+def bounds(a, b):
+    return min(a, b), max(a, b)
+
+low, high = bounds(discount(1500), discount(off=20, price=1500))
+print(f"{low:,} to {high:,}")
+
+$ ulf run examples/native_python.ulf
+1,200 to 1,350</pre>
+    </article>
+    <article class="tool">
+      <div>
+        <h3>The rest runs in real Python.</h3>
+        <p>Code that ulf cannot compile runs in CPython, in the same program. <code>ulf check</code> names each of those parts and says why.</p>
+        <p>Those parts are slower and <b>not proved</b>, and the program needs Python to run. Use <code>--native</code> to refuse them instead.</p>
+        <a href="examples/full_python.ulf" download>full_python.ulf ↓</a>
+      </div>
+      <pre>$ ulf run examples/full_python.ulf
+note: 2 of 4 parts run in real Python: slower, and not proved
+(3, 5) 12</pre>
+    </article>
+    <article class="tool">
+      <div>
+        <h3>Serve an API without Python.</h3>
+        <p>Write routes in FastAPI style. ulf checks their safety with Z3 and builds a native server that needs neither Python nor FastAPI.</p>
+        <p>It supports part of FastAPI, handles one request at a time and listens on your own machine by default.</p>
+        <a href="examples/api.ulf" download>api.ulf ↓</a>
+      </div>
+      <pre>@app.post("/discount")
+def make_discount(order: Order) -> dict[str, int]:
+    ...
+    return {"total": discount(order.price, order.off)}
+
+$ ulf run --native examples/api.ulf
+
+$ curl -H 'Content-Type: application/json' \\
+    -d '{"price":500,"off":10}' http://127.0.0.1:8000/discount
+{"total":450}</pre>
+    </article>
+  </section>"""
+
+def toolkit() -> str:
+    return """<section class="wrap chapter" id="toolkit">
+    <h2>Developer tools</h2>
+    <article id="libraries" class="tool">
+      <div>
+        <h3>Call ulf from your stack.</h3>
+        <p>Keep your framework. Export functions with <b class="command">ulf build --lib</b>.</p>
+        <p>Python, Node and web pages can pass numbers, true/false, text, lists and types with fields. C and C# support only numbers and true/false.</p>
+        <div class="tabs" id="targets" role="group" aria-label="Library caller"></div>
+      </div>
+      <div><p id="lib-note"></p><pre id="lib-code"></pre><p class="fine" id="lib-output"></p></div>
+    </article>
+    <article id="native" class="tool">
+      <div>
+        <h3>Native window <span class="fine">· macOS only for now</span></h3>
+        <p>In the Bill app, pressing + updates the quantity. ulf redraws the window with the new total.</p>
+        <pre id="native-code"></pre>
+        <p><code>ulf run examples/bill_ui.ulf</code></p>
+        <a href="examples/bill_ui.ulf" download>bill_ui.ulf ↓</a>
+      </div>
+      <img src="bill-ui.jpg" alt="Bill on macOS with two items at 25000 paise each and coupon SAVE10. Total with 18% tax is Rs 531.00." width="880" height="704" loading="lazy">
+    </article>
+    <article id="tools" class="tool">
+      <div>
+        <div class="between"><h3>Look inside the CLI.</h3><a href="llms.txt">llms.txt ↗</a></div>
+        <p>Run tests with <code>ulf test</code>. Use <code>ulf compare</code> to compare a program’s output with its original language.</p>
+        <div class="tabs" id="commands" role="group" aria-label="Command output"></div>
+        <p id="description"></p>
+      </div>
+      <pre id="transcript" tabindex="0"></pre>
+    </article>
+  </section>"""
+
+def tic_tac_toe() -> str:
+    return """<section class="wrap chapter tool" id="tic-tac-toe">
+    <div>
+      <h2>Tic-tac-toe</h2>
+      <p>You’re <b>X</b>. Pick a square and the computer plays <b>O</b>.</p>
+      <p>ulf proved that <code>best_move</code> finds an empty square whenever one exists. A legal move can still lose. Can you beat it?</p>
+      <a href="examples/game.ulf" download>game.ulf ↓</a> · <a href="wasm/game.wasm.proof.json" download>proof receipt ↓</a>
+    </div>
+    <div class="match">
+      <div class="between"><span id="match-status" role="status"></span><button id="match-reset" disabled>New game ↺</button></div>
+      <div id="match-board" role="group" aria-label="Tic-tac-toe board"></div>
+      <p id="match-score" class="fine"></p>
+    </div>
+  </section>"""
+
+def guide() -> str:
+    intro = heading("Get started", "Download the source, extract it and run these commands from the ulf folder. Or copy the setup prompt for your coding agent.")
+    return f"""<section class="wrap chapter" id="guide">
+    <div>
+      {intro}
+      <a href="ulf-0.1.0.tar.gz" class="download" download>Download ulf v0.1.0 ↓</a>
+    </div>
+    <div class="setup">
+      <div class="tabs" id="setup" role="group" aria-label="Setup instructions"></div>
+      <button class="copybox" id="copy"><code></code><span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M3 11H2V2h9v1"/></svg><span>copy</span></span></button>
+    </div>
+    <div id="topics">
+      <details open><summary>Install and run</summary>
+        <div class="install">
+        <div>
+        <p>Extract the download and open the ulf folder in a terminal. You’ll need Python 3.9+ and Clang. The installer gets Blood and Z3 in <code>~/.ulf</code> (about 185 MB).</p>
+        <p>Tested on Apple Silicon. Linux x64 and ARM64 builds are untested. Cross-compiling needs a matching linker and C library.</p>
+        </div>
+        <pre>./install.sh
+export PATH="$HOME/.ulf/bin:$PATH"
+ulf doctor
+ulf run examples/arcade.ulf
+ulf build examples/arcade.ulf -o app
+./app
+ulf receipt app examples/arcade.ulf</pre>
+        </div>
+      </details>
+      <details><summary>Command-line apps</summary>
+        <p>Pass flags after <code>--</code>. Python reads <code>sys.argv</code>, JavaScript reads <code>process.argv</code>, C uses <code>argv</code>, and C# and Java use <code>args</code>.</p>
+        <p>Check the argument count before indexing. Here’s <a href="examples/app.ulf" download>app.ulf ↓</a> in Python.</p>
+        <pre id="args-code"></pre>
+        <pre id="args-result"></pre>
+      </details>
+      <details><summary>Functions, types and multiple files</summary>
+        <p>Start a block with <code>use python</code>, <code>use js</code>, <code>use c</code>, <code>use csharp</code> or <code>use java</code>. Declare parameter types. The compiler maps them to a common typed representation before emitting Blood.</p>
+        <p>Use loops, recursion, lists, dictionaries, structs and simple classes. Split a project across .ulf files with imports.</p>
+        <pre id="data-code"></pre>
+        <a href="languages.txt">language support by type ↗</a>
+      </details>
+      <details><summary>Contracts, loops and AI edits</summary>
+        <p><code>requires</code> constrains callers. <code>ensures</code> constrains results. Use <code>invariant</code> for a property that must hold through a loop.</p>
+        <pre id="loop-code"></pre>
+        <p>Give your agent the included <code>skills/ulf</code> folder. Use <code class="command">ulf check new.ulf --since old.ulf</code> to catch weakened or removed rules. Proofs depend on the toolchain and don’t cover memory exhaustion or guarantee termination.</p>
+      </details>
+      <details><summary>Text files, JSON and errors</summary>
+        <p>Read keyboard input and UTF-8 files, parse JSON into named types and handle missing files or malformed data with try/except. Check None or null before using an optional value.</p>
+        <pre id="json-code"></pre>
+        <p>Explicit raise and throw can be caught. Out-of-bounds access and division by zero still stop a program.</p>
+      </details>
+      <details><summary>HTTP, AI models, pip and npm</summary>
+        <p>Send requests from native programs using familiar APIs like fetch or urllib. The download includes <code>examples/ask_ai.ulf</code> for a model API.</p>
+        <p>Send several requests at the same time with <code>Promise.all</code> in JavaScript, <code>Task.WhenAll</code> in C# or <code>ThreadPoolExecutor().map</code> in Python. At most 32 run at once. The rest wait, and results stay in input order.</p>
+        <pre>ulf add numpy npm:semver
+ulf run examples/use_numpy.ulf</pre>
+        <p>ulf pins versions in <code>ulf.lock</code>. Run <code>ulf add</code> to restore them. Packages run in separate Python or Node processes and their answers are trusted. Browser builds don’t support packages or HTTP calls.</p>
+      </details>
+      <details><summary>Build cache and compiler options</summary>
+        <p>ulf caches finished binaries and proofs. Pass <code>--no-cache</code> to rebuild. Use <code>ulf emit</code> to read the generated Blood source.</p>
+        <p><code>--trust-proofs</code> skips overflow checks the prover deemed unnecessary. It’s off by default because a prover bug could change results. List bounds stay checked.</p>
+      </details>
+      <details id="limits"><summary>What’s experimental?</summary>
+        <p>ulf 0.1.0 implements a subset of each language. Python and JavaScript integers have 64 bits. C#, Java and unsigned C arithmetic can wrap. Use this release for experiments, outside production.</p>
+        <p>Start with <code>docs/guide.md</code> in the download for the full walkthrough, including the differences from each host language.</p>
+      </details>
+    </div>
+  </section>"""
+
+def footer() -> str:
+    return """<section class="wrap chapter twins" id="about">
+  <div><h2>Who is it for?</h2>
+    <p>Python developers who need speed.<br>Teams that mix languages.<br>People who check AI-written code.</p>
+  </div>
+  <div><h2>Coming next</h2>
+    <p><b>Not available yet.</b> A built-in database.</p>
+  </div>
+</section>
+</main>
+<footer class="wrap"><a href="#top">ulf ↑</a><span>v0.1.0 · MIT license</span><button id="view-code">Built with ulf</button><a href="#guide">Docs</a><a href="llms.txt">llms.txt</a><a href="https://github.com/akshayram1/ulf-lang">GitHub ↗</a></footer>
+<dialog id="site-source" aria-labelledby="site-title">
+  <div class="between"><h2 id="site-title">Built with ulf</h2><button class="close" aria-label="Close source" autofocus>×</button></div>
+  <p>One file generates this page. C places the stars, C# shapes the ridges, JavaScript draws the trees and Python assembles the HTML. ulf compiles all four into one native program.</p>
+  <div class="filebar"><span>site.ulf</span><a href="site.ulf" download>Download source ↓</a></div>
+  <pre id="site-code" tabindex="0"></pre>
+  <p><a href="site-check.json" target="_blank" rel="noopener">View the ulf check report ↗</a> See which rules the compiler proved, including the bounds on mountain heights.</p>
+  <p>The browser uses CSS and JavaScript. The <a href="examples/arcade.ulf" download>score</a>, <a href="examples/snake.ulf" download>Snake</a>, <a href="examples/fractal.ulf" download>fractal</a>, <a href="examples/checkout.ulf" download>checkout</a> and <a href="examples/game.ulf" download>tic-tac-toe</a> run as WebAssembly compiled from ulf.</p>
+  <div class="between"><code>ulf run site.ulf &gt; index.html</code><a href="ulf-website.zip" download>Get the whole site ↓</a></div>
+</dialog>
+<dialog id="results" aria-labelledby="results-title">
+  <div class="between"><h2 id="results-title">Full results</h2><button class="link" autofocus>close ×</button></div>
+  <p>Whole programs on an Apple Silicon Mac. Lower is faster. Best of seven runs, except CPython (one run). Includes startup and excludes compilation.</p>
+  <p>CPython is the standard Python interpreter. The ulf (Python) row times the same Python code compiled to a native executable.</p>
+  <div id="table"></div>
+  <p>CPython 3.14.3 · Node.js 26.15.1 · .NET 11 Release (JIT). Rust 1.99 at opt-level 3, with and without overflow checks. ulf 0.1.0 uses Blood 0.0.21. C# in ulf wraps on overflow. All implementations printed the same answer for each workload.</p>
+  <p>These three small workloads don’t predict every app. Repeat with <code>python3 bench/bench.py</code> in the download.</p>
+  <a href="benchmarks.txt">raw output ↗</a>
+</dialog>
+</body>
+</html>"""
+
+def page(url: str, css: str, js: str, data: str, panels: str) -> str:
+    return header(url, css, js, data, panels) + hero() + benchmark() + playground() + video() + verification() + apps() + more_python() + toolkit() + tic_tac_toe() + guide() + footer()
+
+print(page(sys.argv[1] if len(sys.argv) > 1 else "",
+           "?v=" + sys.argv[2] if len(sys.argv) > 2 else "",
+           "?v=" + sys.argv[3] if len(sys.argv) > 3 else "",
+           sys.argv[4] if len(sys.argv) > 4 else "{}",
+           "?v=" + sys.argv[5] if len(sys.argv) > 5 else ""))
+

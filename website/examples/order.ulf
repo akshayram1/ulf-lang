@@ -1,0 +1,25 @@
+use python
+from dataclasses import dataclass, replace
+
+@dataclass
+class Order:
+    price: int
+    paid: int
+    shipped: bool
+
+def start() -> Order:
+    return Order(2, 0, False)
+
+# requires: o.paid < o.price
+def pay(o: Order) -> Order:
+    return replace(o, paid=o.paid + 1)
+
+# requires: o.paid >= o.price
+def ship(o: Order) -> Order:
+    return replace(o, shipped=True)
+
+def refund(o: Order) -> Order:
+    return replace(o, paid=0)
+
+def always_paid(o: Order) -> bool:
+    return not o.shipped or o.paid >= o.price

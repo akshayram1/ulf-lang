@@ -1,0 +1,14 @@
+use python
+import json
+from typing import TypedDict
+
+class Player(TypedDict):
+    name: str
+    score: int
+
+try:
+    with open("score.json") as f:
+        p: Player = json.load(f)
+    print(p["name"], p["score"])
+except FileNotFoundError:
+    print("no saved score")

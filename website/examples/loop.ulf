@@ -1,0 +1,11 @@
+use python
+# requires: n >= 0 and n <= 1000
+# ensures: result == n
+def count(n: int) -> int:
+    i = 0
+    # invariant: i >= 0 and i <= n
+    while i < n:
+        i += 1
+    return i
+
+print(count(42))

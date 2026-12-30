@@ -1,0 +1,190 @@
+{
+  "format": "ulf-proof-receipt",
+  "version": 1,
+  "note": "Not signed. It shows what matches, not who made it. Check it with: ulf receipt APP SOURCE",
+  "source": {
+    "name": "game.ulf",
+    "sha256": "e607892eff0dadc8a5511b50a0841a010e7e97790af3c12c308c76a6140b4bb4"
+  },
+  "app": {
+    "name": "game.wasm",
+    "sha256": "27a9f8c3d5a4a852295f4244f374f957b2202bb20a8398d5b9ebc52e5f91fd00"
+  },
+  "tools": {
+    "ulf": "0.1.0",
+    "ulf_code_sha256": "cd10559a671a9ff586914aa2f3d798960270c62b88cfc9e61c5db10ce97b170f",
+    "blood": "blood 0.0.21",
+    "z3": "Z3 version 5.5.0 - 64 bit",
+    "clang": "Apple clang version 21.0.0",
+    "system": "Darwin arm64",
+    "target": "browser"
+  },
+  "proofs_ran": true,
+  "why_not": null,
+  "summary": {
+    "proved": 7,
+    "depends": 0,
+    "open": 0,
+    "broken": 0
+  },
+  "functions": [
+    {
+      "name": "line",
+      "line": 12,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9",
+        "requires: 0 <= x and x < 9 and 0 <= y and y < 9 and 0 <= z and z < 9",
+        "ensures: result == (b[x] == p and b[y] == p and b[z] == p)"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "won",
+      "line": 18,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "can_play",
+      "line": 28,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9",
+        "ensures: result == (0 <= at and at < 9 and b[at] == 0)"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "full",
+      "line": 34,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9",
+        "ensures: result == (b[0] != 0 and b[1] != 0 and b[2] != 0 and b[3] != 0 and b[4] != 0 and b[5] != 0 and b[6] != 0 and b[7] != 0 and b[8] != 0)"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "gap",
+      "line": 42,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9 and p != 0",
+        "requires: 0 <= x and x < 9 and 0 <= y and y < 9 and 0 <= z and z < 9",
+        "ensures: result == -1 or (0 <= result and result < 9 and b[result] == 0)"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "winning_place",
+      "line": 55,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9 and p != 0",
+        "ensures: result == -1 or (0 <= result and result < 9 and b[result] == 0)"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "best_move",
+      "line": 78,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: len(b) == 9",
+        "ensures: result == -1 or (0 <= result and result < 9 and b[result] == 0)",
+        "ensures: result != -1 or (b[0] != 0 and b[1] != 0 and b[2] != 0 and b[3] != 0 and b[4] != 0 and b[5] != 0 and b[6] != 0 and b[7] != 0 and b[8] != 0)"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    }
+  ],
+  "touches": [
+    {
+      "name": "line",
+      "line": 12,
+      "touches": [],
+      "allowed": []
+    },
+    {
+      "name": "won",
+      "line": 18,
+      "touches": [],
+      "allowed": []
+    },
+    {
+      "name": "can_play",
+      "line": 28,
+      "touches": [],
+      "allowed": []
+    },
+    {
+      "name": "full",
+      "line": 34,
+      "touches": [],
+      "allowed": []
+    },
+    {
+      "name": "gap",
+      "line": 42,
+      "touches": [],
+      "allowed": []
+    },
+    {
+      "name": "winning_place",
+      "line": 55,
+      "touches": [],
+      "allowed": []
+    },
+    {
+      "name": "best_move",
+      "line": 78,
+      "touches": [],
+      "allowed": []
+    }
+  ],
+  "trust_proofs": false,
+  "checks_removed": 0,
+  "checks_removed_on_lines": [],
+  "library": {
+    "functions": [
+      "won",
+      "can_play",
+      "full",
+      "best_move"
+    ],
+    "requires_checked_on_every_call": true,
+    "files": {
+      "game.js": "adcb78c1dd10ecad2812014fe883353c5b3f809c63833c39dc3461a7e5b33683",
+      "game.d.ts": "1113a6e83ff273f0179aa7dacbeb89e404b1cbb12bb54b2fd881bc18115a4764"
+    }
+  },
+  "assumes": [
+    "ulf, Z3, Blood and Clang work correctly",
+    "'requires' rules are kept by anything outside this file that calls its functions (a library checks this itself, on every call)",
+    "C# lists are not longer than .NET allows (the program still checks this)"
+  ],
+  "not_covered": [
+    "functions with ends = false may run forever",
+    "what a package does: a function that touches 'packages' can do anything",
+    "running out of memory or stack",
+    "whether the rules say what you really want",
+    "that this program was built from this source: that part rests on trusting whoever ran the build"
+  ]
+}

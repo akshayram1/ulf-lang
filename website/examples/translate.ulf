@@ -1,0 +1,14 @@
+use c
+
+// requires: n >= 0 && n <= 1000000
+long old_double(long n) {
+    return n + n;
+}
+
+use python
+
+# requires: n >= 0 and n <= 1000000
+def new_double(n: int) -> int:
+    return n * 2
+
+print(new_double(21))

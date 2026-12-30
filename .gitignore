@@ -15,8 +15,15 @@ node_modules/
 /video-ulf-short/
 /docs/video/
 /docs/video-codex/
-/website/
-/tests/website_tests.mjs
+
+# website: made by website/build.py, or not used by the page
+/website/dist/
+/website/.wrangler/
+/website/screenshots/
+/website/*.tar.gz
+/website/*.zip
+/website/product.mp4
+/website/product-poster.jpg
 
 # small packages written for the tests
 !/tests/pkgs/node_modules/

@@ -1,0 +1,151 @@
+{
+  "format": "ulf-proof-receipt",
+  "version": 1,
+  "note": "Not signed. It shows what matches, not who made it. Check it with: ulf receipt APP SOURCE",
+  "source": {
+    "name": "arcade.ulf",
+    "sha256": "5a7b35849c16f09685c4579770141886bd51fc832669d6ea8a9015902347578e"
+  },
+  "app": {
+    "name": "arcade.wasm",
+    "sha256": "937b2facfdb14a6c3c167c53c00ff70d5c2f048ccabd71b582c2914c4c112433"
+  },
+  "tools": {
+    "ulf": "0.1.0",
+    "ulf_code_sha256": "cd10559a671a9ff586914aa2f3d798960270c62b88cfc9e61c5db10ce97b170f",
+    "blood": "blood 0.0.21",
+    "z3": "Z3 version 5.5.0 - 64 bit",
+    "clang": "Apple clang version 21.0.0",
+    "system": "Darwin arm64",
+    "target": "browser"
+  },
+  "proofs_ran": true,
+  "why_not": null,
+  "summary": {
+    "proved": 5,
+    "depends": 0,
+    "open": 0,
+    "broken": 0
+  },
+  "functions": [
+    {
+      "name": "points",
+      "line": 4,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: gems >= 0 && gems <= 99",
+        "ensures: result == gems * 25"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "DoubleScore",
+      "line": 11,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: score >= 0 && score <= 2475",
+        "ensures: result == score * 2"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "collect",
+      "line": 18,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: gems >= 0 and gems <= 99",
+        "ensures: result >= 0 and result <= 4950"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "play",
+      "line": 25,
+      "status": "proved",
+      "ends": true,
+      "rules": [
+        "requires: gems >= 0 && gems <= 99",
+        "ensures: result >= 0 && result <= 4950"
+      ],
+      "not_proved": [],
+      "depends_on": []
+    },
+    {
+      "name": "main code",
+      "line": 29,
+      "status": "proved",
+      "ends": true,
+      "rules": [],
+      "not_proved": [],
+      "depends_on": []
+    }
+  ],
+  "touches": [
+    {
+      "name": "points",
+      "line": 4,
+      "touches": [],
+      "allowed": null
+    },
+    {
+      "name": "DoubleScore",
+      "line": 11,
+      "touches": [],
+      "allowed": null
+    },
+    {
+      "name": "collect",
+      "line": 18,
+      "touches": [],
+      "allowed": null
+    },
+    {
+      "name": "play",
+      "line": 25,
+      "touches": [],
+      "allowed": null
+    },
+    {
+      "name": "main code",
+      "line": 29,
+      "touches": [
+        "print"
+      ],
+      "allowed": null
+    }
+  ],
+  "trust_proofs": false,
+  "checks_removed": 0,
+  "checks_removed_on_lines": [],
+  "library": {
+    "functions": [
+      "points",
+      "DoubleScore",
+      "collect",
+      "play"
+    ],
+    "requires_checked_on_every_call": true,
+    "files": {
+      "arcade.js": "a60135fcaa0c09368dda8c20331043c0d5033e5b5c9e8b8eee4cb2cdb6eff99e",
+      "arcade.d.ts": "c1edd1f2ce717e703e0d0e2c32c544a0990a2bb0919eac2cab609b7a32bf36ac"
+    }
+  },
+  "assumes": [
+    "ulf, Z3, Blood and Clang work correctly",
+    "'requires' rules are kept by anything outside this file that calls its functions (a library checks this itself, on every call)",
+    "C# lists are not longer than .NET allows (the program still checks this)"
+  ],
+  "not_covered": [
+    "functions with ends = false may run forever",
+    "what a package does: a function that touches 'packages' can do anything",
+    "running out of memory or stack",
+    "whether the rules say what you really want",
+    "that this program was built from this source: that part rests on trusting whoever ran the build"
+  ]
+}

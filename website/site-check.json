@@ -1,0 +1,388 @@
+{
+  "file": "site.ulf",
+  "ok": true,
+  "all_proved": false,
+  "proofs_ran": true,
+  "rules_compared": false,
+  "problems": [
+    {
+      "line": 618,
+      "severity": "warning",
+      "code": "may_stop_unproven",
+      "function": "main code",
+      "message": "an argument of the program may not be UTF-8 text (not proved, so it may still be fine)",
+      "inputs": {},
+      "returned": null,
+      "hint": "This is never proved, because the arguments come from outside. ulf stops with a message there. Check len / argc before using one, and give the values to functions of their own, which can be proved.",
+      "id": "34953d557c",
+      "code_line": "print(page(sys.argv[1] if len(sys.argv) > 1 else \"\","
+    }
+  ],
+  "notes": [
+    "next_seed: the rules leave the answer open: for seed = 0 they allow 0 and 1. Even 'return 0' would be proved",
+    "Ridge: the rules leave the answer open: for x = 0, layer = 0 they allow 180 and 181"
+  ],
+  "functions": [
+    {
+      "name": "next_seed",
+      "line": 5,
+      "status": "proved",
+      "ends": true,
+      "answer": "loose",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "Ridge",
+      "line": 13,
+      "status": "proved",
+      "ends": true,
+      "answer": "loose",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "star",
+      "line": 25,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "fir",
+      "line": 30,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "stars",
+      "line": 41,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "forest",
+      "line": 59,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "landscape",
+      "line": 78,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "header",
+      "line": 101,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "hero",
+      "line": 162,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "heading",
+      "line": 217,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "playground",
+      "line": 220,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "video",
+      "line": 250,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "benchmark",
+      "line": 270,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "verification",
+      "line": 288,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "apps",
+      "line": 361,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "more_python",
+      "line": 417,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "toolkit",
+      "line": 468,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "tic_tac_toe",
+      "line": 501,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "guide",
+      "line": 516,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "footer",
+      "line": 583,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
+      "name": "page",
+      "line": 615,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    }
+  ],
+  "touches": [
+    {
+      "name": "next_seed",
+      "line": 5,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "Ridge",
+      "line": 13,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "star",
+      "line": 25,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "fir",
+      "line": 30,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "stars",
+      "line": 41,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "forest",
+      "line": 59,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "landscape",
+      "line": 78,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "header",
+      "line": 101,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "hero",
+      "line": 162,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "heading",
+      "line": 217,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "playground",
+      "line": 220,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "video",
+      "line": 250,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "benchmark",
+      "line": 270,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "verification",
+      "line": 288,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "apps",
+      "line": 361,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "more_python",
+      "line": 417,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "toolkit",
+      "line": 468,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "tic_tac_toe",
+      "line": 501,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "guide",
+      "line": 516,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "footer",
+      "line": 583,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "page",
+      "line": 615,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
+      "name": "main code",
+      "line": 618,
+      "touches": [
+        "arguments",
+        "print"
+      ],
+      "allowed": null,
+      "why": {
+        "arguments": [
+          {
+            "line": 618,
+            "in": "main code"
+          }
+        ],
+        "print": [
+          {
+            "line": 618,
+            "in": "main code"
+          }
+        ]
+      }
+    }
+  ]
+}

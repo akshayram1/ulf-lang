@@ -1,0 +1,11 @@
+use python
+def escape(cx: float, cy: float) -> int:
+    x = 0.0
+    y = 0.0
+    n = 0
+    while n < 96 and x * x + y * y <= 4.0:
+        t = x * x - y * y + cx
+        y = 2.0 * x * y + cy
+        x = t
+        n += 1
+    return n

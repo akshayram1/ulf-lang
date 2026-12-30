@@ -1,0 +1,9 @@
+use python
+
+def save(receipt: str) -> None:
+    with open("receipt.txt", "w") as f:
+        f.write(receipt)
+
+# touches: nothing
+def preview(receipt: str) -> None:
+    save(receipt)

@@ -1,0 +1,29 @@
+use c
+// requires: gems >= 0 && gems <= 99
+// ensures: result == gems * 25
+long points(long gems) {
+    return gems * 25;
+}
+
+use csharp
+// requires: score >= 0 && score <= 2475
+// ensures: result == score * 2
+static long DoubleScore(long score) {
+    return score * 2;
+}
+
+use python
+# requires: gems >= 0 and gems <= 99
+# ensures: result >= 0 and result <= 4950
+def collect(gems: int, bonus: bool) -> int:
+    score = points(gems)
+    return DoubleScore(score) if bonus else score
+
+use js
+// requires: gems >= 0 && gems <= 99
+// ensures: result >= 0 && result <= 4950
+function play(gems: int, bonus: boolean): int {
+    return collect(gems, bonus)
+}
+
+console.log(play(3, true))
