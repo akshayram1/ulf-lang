@@ -104,16 +104,9 @@ Each language is read with its own rules for numbers and text, turned into one t
 
 The same programs, written in ulf and run by each language itself. Measured on 30 December 2026.
 
-![Speed: ulf is 32 to 42 times faster than CPython, 1.8 to 3.5 times faster than Node, 1.16 to 1.63 times faster than .NET, and 0.77 to 0.95 times the speed of C](docs/diagrams/speed.png)
+![Speed: ulf is 32 to 42 times faster than CPython, 1.8 to 3.5 times faster than Node, 1.16 to 1.63 times faster than .NET, and 0.77 to 0.95 times the speed of C. Rust and Go are shown too](docs/diagrams/speed.png)
 
-| Also measured, in ms | Fibonacci | Prime sieve | Mandelbrot |
-|---|---|---|---|
-| **ulf** (Python code) | **232** | **145** | **79** |
-| Rust, release | 185 | 135 | 79 |
-| Rust, stops on overflow | 223 | 136 | 78 |
-| Go | 200 | 139 | 80 |
-
-ulf stops on overflow; C and a normal Rust build do not. These are three small programs, and big ones may differ. The .NET, Node and Python times include start-up.
+These are three small programs, and big ones may differ. The .NET, Node and Python times include start-up.
 Numbers: [bench/results.txt](bench/results.txt). Repeat them with `python3 bench/bench.py`; an earlier run is in [notes/speed.md](notes/speed.md).
 
 ## What you can do
