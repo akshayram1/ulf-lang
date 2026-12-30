@@ -96,7 +96,7 @@ Then start a new session and ask, for example: *"Write the price calculation of 
 
 ## How it works
 
-![How ulf works: Python, JavaScript, C and C# become one typed core. Z3 proves it, and Blood and Clang build it into a program, a library or a web page](docs/diagrams/architecture.svg)
+![How ulf works: Python, JavaScript, C and C# become one typed core. Z3 proves it, and Blood and Clang build it into a program, a library or a web page](docs/diagrams/architecture.png)
 
 Each language is read with its own rules for numbers and text, turned into one typed core, proved by the Z3 solver, and built by [Blood](https://blood-lang.org) and Clang. A broken rule stops the build. More: [notes/design.md](notes/design.md).
 

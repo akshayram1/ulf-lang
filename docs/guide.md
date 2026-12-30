@@ -15,7 +15,7 @@ You write Python, JavaScript, C or C# in a `.ulf` file, or let an AI write it. Y
 1. **proves** each rule for every allowed input, **shows an input that breaks it**, or says **"not proved"**
 2. turns the code into one native program
 
-![How ulf works: four languages become one typed core, which is proved and built](diagrams/architecture.svg)
+![How ulf works: four languages become one typed core, which is proved and built](diagrams/architecture.png)
 
 **Good for today:** calculations, list work, and checking an important function such as a discount or a limit.
 **Not for:** production apps, websites or databases. ulf is an early version.
