@@ -4,7 +4,36 @@
 
 Write Python, JavaScript, C and C#, set the rules, let ulf prove them, and get a fast native program.
 
-[Install](#install) · [Try it](#try-it-in-a-minute) · [Set up your AI agent](#set-up-your-ai-agent) · [Video](#watch-it) · [How it works](#how-it-works) · [Speed](#speed) · [Guide](docs/guide.md)
+[Set up your AI agent](#set-up-your-ai-agent) · [Install](#install) · [Try it](#try-it-in-a-minute) · [Video](#watch-it) · [How it works](#how-it-works) · [Speed](#speed) · [Guide](docs/guide.md)
+
+## Set up your AI agent
+
+Paste this into Claude Code, Codex or another coding agent. It installs ulf, adds the [ulf skill](skills/ulf) and tries it:
+
+```text
+Install ulf from https://github.com/akshayram1/ulf-lang: clone it and run ./install.sh (about 185 MB to download).
+Put the folder skills/ulf where you keep your skills, and read its SKILL.md.
+Then write discount.ulf in Python with "requires" and "ensures" rules, run "ulf check discount.ulf",
+and correct the code until the rules are proved. Do not weaken a rule to make it pass. Show me the rules and the result.
+```
+
+Or add the skill yourself, after [installing](#install):
+
+**Claude Code**
+
+```sh
+mkdir -p ~/.claude/skills && cp -R ~/.ulf/app/skills/ulf ~/.claude/skills/
+```
+
+**Codex**
+
+```sh
+mkdir -p ~/.codex/skills && cp -R ~/.ulf/app/skills/ulf ~/.codex/skills/
+```
+
+**Another agent:** tell it to read `~/.ulf/app/skills/ulf/SKILL.md` first.
+
+Then start a new session and ask, for example: *"Write the price calculation of my shop in ulf, and prove that the total is never below zero."*
 
 ## Install
 
@@ -58,35 +87,6 @@ ulf run examples/mixed.ulf        # four languages in one program
 ulf run examples/primes_py.ulf    # a fast loop, written in Python
 ulf check examples/snake.ulf      # the rules of a game
 ```
-
-## Set up your AI agent
-
-The [skills/ulf](skills/ulf) folder teaches an AI agent to write `.ulf` files and to fix what ulf reports. After the installation:
-
-**Claude Code**
-
-```sh
-mkdir -p ~/.claude/skills && cp -R ~/.ulf/app/skills/ulf ~/.claude/skills/
-```
-
-**Codex**
-
-```sh
-mkdir -p ~/.codex/skills && cp -R ~/.ulf/app/skills/ulf ~/.codex/skills/
-```
-
-**Another agent:** tell it to read `~/.ulf/app/skills/ulf/SKILL.md` first.
-
-Or give your agent this text, and it does all of it:
-
-```text
-Install ulf from https://github.com/akshayram1/ulf-lang: clone it and run ./install.sh (about 185 MB to download).
-Put the folder skills/ulf where you keep your skills, and read its SKILL.md.
-Then write discount.ulf in Python with "requires" and "ensures" rules, run "ulf check discount.ulf",
-and correct the code until the rules are proved. Do not weaken a rule to make it pass. Show me the rules and the result.
-```
-
-Then start a new session and ask, for example: *"Write the price calculation of my shop in ulf, and prove that the total is never below zero."*
 
 ## Watch it
 
