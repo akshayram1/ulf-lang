@@ -17,3 +17,6 @@ node_modules/
 /docs/video-codex/
 /website/
 /tests/website_tests.mjs
+
+# small packages written for the tests
+!/tests/pkgs/node_modules/
