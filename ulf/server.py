@@ -74,6 +74,12 @@ class Plan:
             compile(module, "<ulf>", "exec")
         except SyntaxError as e:
             raise UlfError(e.msg, self.offset + (e.lineno or 1), "syntax")
+        from .hybrid import check_names
+        try:
+            check_names(self.code, module)
+        except UlfError as e:
+            e.line += self.offset
+            raise
         self.routes, self.models, self.dataclasses, self.errors = [], {}, set(), {}
         self.host, self.port = "127.0.0.1", 8000
         self.app, self.started = "", False

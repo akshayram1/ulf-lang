@@ -12,12 +12,12 @@ with tempfile.TemporaryDirectory() as d:
         file = Path(d)/"sample.ulf"
         file.write_text("use python\n"+program)
         want = subprocess.check_output([sys.executable,"-c",program])
-        r = subprocess.run([root/"bin/ulf","check","--json",file],capture_output=True)
+        r = subprocess.run([root/"bin/ulf","check","--native","--json",file],capture_output=True)
         report = json.loads(r.stdout)
         built = False
         detail = "; ".join(p["message"] for p in report["problems"] if p["severity"]=="error")
         if report["ok"]:
-            got = subprocess.run([root/"bin/ulf","run",file],capture_output=True)
+            got = subprocess.run([root/"bin/ulf","run","--native",file],capture_output=True)
             built = got.returncode==0 and want==got.stdout
             if not built: detail = got.stderr.decode() or repr((want,got.stdout))
         proved = built and any(f["name"]==name and f["status"]=="proved" and f["ends"] for f in report["functions"])

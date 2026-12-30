@@ -43,6 +43,7 @@ def functions(results, src):
         file, line = where(src, r["line"])
         out.append({
             "name": "main code" if r["top"] else (file and file + ": ") + shown(r["name"]), "line": line, "status": status(r), "ends": r["ends"],
+            "classification": "native, proved" if status(r) == "proved" and r["ends"] else "native, not proved",
             "rules": [re.sub(r"^\s*(#|//)\s*", "", lines[n - 1]).strip() for n in r["said"]],
             "not_proved": [{"line": where(src, i["line"])[1], "what": i["what"], "verdict": i["verdict"], "inputs": i["inputs"]} for i in r["items"]],
             "depends_on": [shown(n) for n in r["weak"]]})
@@ -81,8 +82,11 @@ def writable(path):
     raise UlfError(f"{path} exists and is not an ulf receipt, so it was not replaced", 0, "file")
 
 
-def make(name, src, src_sha, app, app_sha, results, why, removed, trusted, blood, z3, library=None):
+def make(name, src, src_sha, app, app_sha, results, why, removed, trusted, blood, z3, library=None, plan=None):
     fs = functions(results, src) if results is not None else []
+    if plan:
+        from .hybrid_check import rows, touches
+        fs = rows(plan,results,src)
     count = {k: sum(f["status"] == k for f in fs) for k in ("proved", "depends", "open", "broken")}
     return {
         "format": FORMAT, "version": 1,
@@ -93,7 +97,7 @@ def make(name, src, src_sha, app, app_sha, results, why, removed, trusted, blood
                   "z3": first_line([z3, "--version"]) if z3 else None,
                   "clang": first_line(["clang", "--version"]) if shutil.which("clang") else None,
                   "system": f"{platform.system()} {platform.machine()}"},
-        "proofs_ran": results is not None, "why_not": why, "summary": count, "functions": fs, "touches": touched(src),
+        "proofs_ran": results is not None, "why_not": why, "summary": count, "functions": fs, "touches": touches(plan,src) if plan else touched(src),
         "trust_proofs": trusted, "checks_removed": len(removed), "checks_removed_on_lines": sorted(set(removed)),
         "library": library, "assumes": ASSUMES, "not_covered": NOT_COVERED}
 
@@ -111,7 +115,7 @@ def load(path):
     return data
 
 
-def compare(got, app_sha, src, src_sha, results, removable):
+def compare(got, app_sha, src, src_sha, results, removable, plan=None):
     """Everything in the receipt that is not true, as a list of sentences. Nothing in the file is believed."""
     def part(key):
         v = got.get(key)
@@ -127,6 +131,17 @@ def compare(got, app_sha, src, src_sha, results, removable):
     if got.get("trust_proofs") is not True and (got.get("trust_proofs") is not False or got.get("checks_removed") != 0
                                                 or got.get("checks_removed_on_lines") != []):
         bad.append("the part about removed checks does not add up")
+    if plan:
+        from .hybrid_check import rows, touches
+        now = rows(plan,results,src)
+        if (got.get("functions") != now or got.get("proofs_ran") is not (results is not None)
+                or got.get("library") is not None or got.get("trust_proofs") is not False):
+            bad.append("the native proofs or real Python classifications differ")
+        if got.get("touches") != touches(plan,src):
+            bad.append("the list of what the functions touch is different")
+        if got.get("summary") != {k: sum(f["status"] == k for f in now) for k in ("proved","depends","open","broken")}:
+            bad.append("the totals are wrong")
+        return bad
     if got.get("touches") != touched(src):
         bad.append("the list of what the functions touch is different" if "touches" in got else "it does not say what the functions touch (an older ulf made it)")
     if results is None:

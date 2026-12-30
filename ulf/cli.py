@@ -350,6 +350,8 @@ def cmd_check(a):
         spot = lambda line: dict(zip(("file", "line"), where(src, line))) if where(src, line)[0] else dict(line=line)
         names = [dict(name=shown(r["name"]), **spot(r["line"]), status=status(r), ends=r["ends"], answer=r["answer"]["kind"], depends_on=[shown(n) for n in r["weak"]])
                  for r in results if not r["top"]]
+        for f in names:
+            f["classification"] = "native, proved" if f["status"] == "proved" and f["ends"] else "native, not proved"
         notes += [f"{shown(r['name'])}: {loose(r)}" for r in results if loose(r)]
         notes += [f"{shown(r['name'])}: an error can leave it. Then there is no result, and its 'ensures' says nothing" for r in results if r["raises"] and not r["top"]]
         notes += [f"{shown(r['name'])}: it can end the program. Then there is no result, and its 'ensures' says nothing" for r in results if r["exits"] and not r["top"]]
@@ -369,6 +371,9 @@ def cmd_check(a):
         if f["code"].startswith("may_stop_") and f.get("hint"):
             print("  hint: " + f["hint"], file=sys.stderr)
     for r in results:
+        if not r["top"] and re.search(r"^use[ \t]+(?:python|py)\b", src, re.M):
+            label = "native, proved" if status(r) == "proved" and r["ends"] else "native, not proved"
+            print(f"{shown(r['name'])}: {label}")
         if not r["items"] and "route safety" not in r["weak"]:
             what = "main code" if r["top"] else shown(r["name"])
             note = f" (as long as {', '.join(shown(n) for n in r['weak'])} is right)" if r["weak"] else ""
@@ -582,7 +587,10 @@ def cmd_receipt(a):
     try:
         funcs, tops, _ = typed(src)
         if z3_path():
-            results = verify(src, open_cache(a))
+            if getattr(a, "server", None):
+                results = a.server.verify(a, typed(src))
+            else:
+                results = verify(src, open_cache(a))
             removable = drop_checks(funcs, tops, results)
     except UlfError as e:
         raise UlfError(f"{a.source}:{e.line}: {e.msg}", 0, e.code)
@@ -997,14 +1005,22 @@ def main(argv=None):
         print(HELP)
         return 0
     try:
-        if a.command in ("check", "run", "build", "receipt"):
+        if a.command in ("check", "run", "build", "receipt", "compare"):
             path = a.source if a.command == "receipt" else a.file
             raw = read(path)
             if "FastAPI" in raw:
                 from . import server
                 if server.candidate(raw):
                     loaded[path] = raw
-                    a.server = server.Plan(raw)
+                    try:
+                        a.server = server.Plan(raw)
+                    except UlfError as e:
+                        if e.code != "server_unsupported":
+                            raise
+                        from .hybrid import execute
+                        return execute(a,path,raw,e,server=True)
+                    if a.command == "compare":
+                        raise UlfError("compare a server using tests/server_tests.py",1,"unsupported")
                     a.server.path = path
                     if getattr(a,"lib",False) or getattr(a,"since",None):
                         raise UlfError("server modules cannot be libraries or --since baselines",1,"unsupported")
@@ -1013,6 +1029,19 @@ def main(argv=None):
                         return a.fn(a)
                     finally:
                         server.active.reset(token)
+            if re.search(r"^use[ \t]+(?:py|python)\s*;?\s*$",raw,re.M) and not (
+                    getattr(a,"native",False) or getattr(a,"lib",False) or getattr(a,"legacy_python",False)):
+                from .front import MARK
+                try:
+                    source = load(path)
+                    typed(source)
+                except UlfError as e:
+                    if MARK in loaded.get(path, "") or getattr(e, "place", (path,))[0] != path:
+                        raise
+                    if re.search(r"^use[ \t]+(?:js|javascript|c|cs|csharp)\b",raw,re.M):
+                        raise
+                    from .hybrid import execute
+                    return execute(a,path,raw,e)
         if getattr(a, "legacy_python", False):
             from .py_native import legacy
             token = legacy.set(True)

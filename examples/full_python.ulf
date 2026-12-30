@@ -1,0 +1,15 @@
+use python
+
+# ensures: result == (n > 0)
+def positive(n: int) -> bool:
+    return n > 0
+
+def values(*numbers):
+    for n in numbers:
+        if positive(n):
+            yield n
+
+def twice(n: int) -> int:
+    return sum(values(n, n))
+
+print(tuple(values(-7, 3, 5)), twice(6))

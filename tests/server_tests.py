@@ -135,6 +135,40 @@ def build(src, exe):
         assert f.read(4) in (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"), exe
 
 
+def whole_app(src):
+    # Both routes must stay on one side of the boundary.
+    src.write_text("""use python
+from fastapi import FastAPI, Depends
+from fastapi.testclient import TestClient
+from unittest.mock import patch
+import uvicorn
+app = FastAPI()
+def key() -> int:
+    return 42
+@app.get("/plain")
+def plain() -> int:
+    return 7
+@app.get("/custom")
+def custom(k: int = Depends(key)) -> int:
+    return k
+with patch("uvicorn.run"):
+    uvicorn.run(app)
+with TestClient(app) as client:
+    print(client.get("/plain").json(), client.get("/custom").json())
+""")
+    env = dict(os.environ, ULF_PYTHON=os.environ.get("FASTAPI_PYTHON",sys.executable))
+    def run(*args):
+        return subprocess.run([sys.executable, ULF, *args, src], env=env, text=True,
+                              capture_output=True, timeout=40)
+    assert run("check", "--native").returncode == 1
+    checked = run("check","--json")
+    data = json.loads(checked.stdout)
+    assert data["ok"] and not data["all_proved"] and len(data["functions"]) == 4, data
+    assert all(f["classification"]=="real Python, not proved" for f in data["functions"]), data
+    r = run("run")
+    assert r.returncode == 0 and r.stdout == "7 42\n" and "entire FastAPI" in r.stderr, r
+
+
 def refused(src, body, unsafe):
     src.write_text("use python\nfrom fastapi import FastAPI\napp = FastAPI()\n" + body)
     commands = [["check", "--native", "--json"]]
@@ -355,6 +389,7 @@ def run(folder, args):
     for label, body in UNSUPPORTED.items():
         test(label, refused, attack, body, False)
 
+    test("entire app in real FastAPI", whole_app, attack)
     test("unmodified example", check, ROOT / "examples" / "api.ulf")
     port = free_port()
     src, exe = folder / "app.ulf", folder / "server"
