@@ -638,8 +638,8 @@ How fast it is, and where C is faster: [../notes/speed.md](../notes/speed.md).
 | `ulf check FILE` | find mistakes, prove rules, show what each function touches (`--json`, `--since OLD`) |
 | `ulf debug FILE` | run, show changes, check rules |
 | `ulf build FILE -o APP` | make a program (`--lib` makes a library) |
-| `ulf build FILE -o APP --target linux-x64` | build for another computer; needs a linker and C library for it. `example/smart-bill/linux` does it in Docker |
-| `ulf build FILE --lib --target browser` | a library for a web page: `NAME.wasm` and `NAME.js`. Needs `wasm-ld` (part of LLVM's lld). `example/smart-bill/static` does it in Docker |
+| `ulf build FILE -o APP --target linux-x64` | build for another computer; needs a linker and C library for it. `examples/smart-bill/linux` does it in Docker |
+| `ulf build FILE --lib --target browser` | a library for a web page: `NAME.wasm` and `NAME.js`. Needs `wasm-ld` (part of LLVM's lld). `examples/smart-bill/static` does it in Docker |
 | `ulf same FILE OLD NEW` | prove two functions agree |
 | `ulf receipt APP FILE` | check a program against its receipt |
 | `ulf emit FILE` | show the generated Blood code |

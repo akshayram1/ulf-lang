@@ -22,7 +22,7 @@ class Svg:
         s.o.append(f'<path d="{d}" fill="none" stroke="{BAD if bad else LINE}" stroke-width="4" marker-end="url(#{"r" if bad else "a"})"/>')
     def save(s): open(s.name + ".svg", "w").write("\n".join(s.o + ["</svg>\n"]))
 
-d = Svg("architecture", 1800, 1010, "How ulf works", "Code in four languages becomes one typed core. The core is proved by Z3 and built by Blood and Clang.")
+d = Svg("architecture", 1800, 1120, "How ulf works", "Code in four languages becomes one typed core. The core is proved by Z3 and built by Blood and Clang.")
 d.o.append(f'<rect x="60" y="260" width="330" height="430" rx="18" fill="#F1F2F6" stroke="{INK}" stroke-width="3"/>')
 d.text(225, 306, "app.ulf", 28, INK, 700, "middle")
 for i, (n, col, ink) in enumerate((("Python", PY, "#fff"), ("JavaScript", JS, INK), ("C", C, "#fff"), ("C#", CS, "#fff"))):
@@ -32,15 +32,17 @@ d.line("M390 475H456"); d.box(460, 385, 260, 180, "Read", ("one reader for Pytho
 d.line("M720 475H786"); d.box(790, 365, 280, 220, "One typed core", ("types, overflow, division,", "conversions: decided here,", "once"), INK, "#fff", file="lower.py")
 d.line("M930 365V255H1096"); d.box(1100, 170, 270, 170, "Prove", ("asks the Z3 solver about", "every allowed input"), file="verify.py")
 d.line("M930 585V695H1096"); d.box(1100, 610, 270, 170, "Build", ("writes Blood code; Blood", "and Clang compile it"), file="emit.py")
+d.box(460, 650, 330, 150, "pip and npm packages", ("run in a real Python or Node,", "trusted, not proved"), file="pkglib.py"); d.line("M790 745H1096")
 d.line("M1370 255H1430")
 for i, (t, col) in enumerate((("proved", OK), ("broken, with an example", BAD), ("not proved", SOFT))):
     d.o.append(f'<rect x="1434" y="{170 + i * 60}" width="306" height="50" rx="10" fill="{col}"/>'); d.text(1587, 203 + i * 60, t, 23, "#fff", 700, "middle")
 d.line("M1235 340V606", True); d.text(1256, 462, "a broken rule", 23, BAD, 700); d.text(1256, 492, "stops the build", 23, BAD, 700)
-d.line("M1370 695H1430"); d.box(1434, 590, 306, 100, "Native program", ("no Python, Node or .NET",)); d.box(1434, 706, 306, 100, "Library", ("for Python, Node, C#, C",))
-d.text(930, 230, "same core", 21, SOFT, 400, "middle"); d.text(930, 735, "same core", 21, SOFT, 400, "middle")
-d.o.append(f'<path d="M60 850H1740" stroke="#C9CCD6" stroke-width="2"/>')
-for i, (f, t) in enumerate((("cache.py", "skips unchanged work"), ("receipt.py", "what was proved, for which files"), ("same.py", "do two functions always agree?"), ("rules.py", "was a rule removed or weakened?"))):
-    d.text(60 + i * 425, 900, f, 23, INK, 700, mono=True); d.text(60 + i * 425, 934, t, 21, SOFT)
+d.line("M1370 695H1430"); d.box(1434, 560, 306, 86, "Native program", ("for macOS and Linux",)); d.box(1434, 656, 306, 86, "Library", ("for Python, Node, C#, C",)); d.box(1434, 752, 306, 86, "Web page", ("WebAssembly",))
+d.text(930, 230, "same core", 21, SOFT, 400, "middle"); d.text(1012, 680, "same core", 21, SOFT, 400, "middle")
+d.o.append(f'<path d="M60 880H1740" stroke="#C9CCD6" stroke-width="2"/>')
+for i, (f, t) in enumerate((("cache.py", "skips unchanged work"), ("receipt.py", "what was proved, for which files"), ("same.py", "do two functions always agree?"), ("rules.py", "was a rule removed or weakened?"),
+                            ("testing.py", "tries random inputs"), ("model.py", "tries every order of steps"), ("touch.py", "what may a function reach?"), ("iolib.py, netlib.py", "files, JSON, web requests"))):
+    x, y = 60 + i % 4 * 425, 932 + i // 4 * 100; d.text(x, y, f, 23, INK, 700, mono=True); d.text(x, y + 34, t, 21, SOFT)
 d.save()
 
 d = Svg("ai-loop", 1500, 640, "The AI proof loop", "AI writes code, ulf checks it, a failing input goes back to the AI until the rules are proved, then a person reads the rules.")

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1010" width="1800" height="1010" role="img" aria-label="Code in four languages becomes one typed core. The core is proved by Z3 and built by Blood and Clang." font-family="Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1120" width="1800" height="1120" role="img" aria-label="Code in four languages becomes one typed core. The core is proved by Z3 and built by Blood and Clang." font-family="Helvetica,Arial,sans-serif">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0D0D12"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E8301A"/></marker></defs>
-<rect width="1800" height="1010" fill="#fff"/>
+<rect width="1800" height="1120" fill="#fff"/>
 <text x="60" y="78" font-size="44" fill="#0D0D12" font-weight="800" text-anchor="start">How ulf works</text>
 <rect x="60" y="260" width="330" height="430" rx="18" fill="#F1F2F6" stroke="#0D0D12" stroke-width="3"/>
 <text x="225" y="306" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">app.ulf</text>
@@ -39,6 +39,12 @@
 <text x="1235.0" y="692.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">writes Blood code; Blood</text>
 <text x="1235.0" y="722.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">and Clang compile it</text>
 <text x="1235.0" y="754.0" font-size="19" fill="#4C5160" font-weight="400" text-anchor="middle" font-family="Menlo,Consolas,monospace">emit.py</text>
+<rect x="460" y="650" width="330" height="150" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="625.0" y="692.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">pip and npm packages</text>
+<text x="625.0" y="722.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">run in a real Python or Node,</text>
+<text x="625.0" y="752.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">trusted, not proved</text>
+<text x="625.0" y="784.0" font-size="19" fill="#4C5160" font-weight="400" text-anchor="middle" font-family="Menlo,Consolas,monospace">pkglib.py</text>
+<path d="M790 745H1096" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
 <path d="M1370 255H1430" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
 <rect x="1434" y="170" width="306" height="50" rx="10" fill="#00A352"/>
 <text x="1587" y="203" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">proved</text>
@@ -50,21 +56,32 @@
 <text x="1256" y="462" font-size="23" fill="#E8301A" font-weight="700" text-anchor="start">a broken rule</text>
 <text x="1256" y="492" font-size="23" fill="#E8301A" font-weight="700" text-anchor="start">stops the build</text>
 <path d="M1370 695H1430" fill="none" stroke="#0D0D12" stroke-width="4" marker-end="url(#a)"/>
-<rect x="1434" y="590" width="306" height="100" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
-<text x="1587.0" y="636.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Native program</text>
-<text x="1587.0" y="666.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">no Python, Node or .NET</text>
-<rect x="1434" y="706" width="306" height="100" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
-<text x="1587.0" y="752.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Library</text>
-<text x="1587.0" y="782.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">for Python, Node, C#, C</text>
+<rect x="1434" y="560" width="306" height="86" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="1587.0" y="599.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Native program</text>
+<text x="1587.0" y="629.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">for macOS and Linux</text>
+<rect x="1434" y="656" width="306" height="86" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="1587.0" y="695.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Library</text>
+<text x="1587.0" y="725.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">for Python, Node, C#, C</text>
+<rect x="1434" y="752" width="306" height="86" rx="14" fill="#fff" stroke="#0D0D12" stroke-width="3"/>
+<text x="1587.0" y="791.0" font-size="28" fill="#0D0D12" font-weight="700" text-anchor="middle">Web page</text>
+<text x="1587.0" y="821.0" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">WebAssembly</text>
 <text x="930" y="230" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">same core</text>
-<text x="930" y="735" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">same core</text>
-<path d="M60 850H1740" stroke="#C9CCD6" stroke-width="2"/>
-<text x="60" y="900" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">cache.py</text>
-<text x="60" y="934" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">skips unchanged work</text>
-<text x="485" y="900" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">receipt.py</text>
-<text x="485" y="934" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">what was proved, for which files</text>
-<text x="910" y="900" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">same.py</text>
-<text x="910" y="934" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">do two functions always agree?</text>
-<text x="1335" y="900" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">rules.py</text>
-<text x="1335" y="934" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">was a rule removed or weakened?</text>
+<text x="1012" y="680" font-size="21" fill="#4C5160" font-weight="400" text-anchor="middle">same core</text>
+<path d="M60 880H1740" stroke="#C9CCD6" stroke-width="2"/>
+<text x="60" y="932" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">cache.py</text>
+<text x="60" y="966" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">skips unchanged work</text>
+<text x="485" y="932" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">receipt.py</text>
+<text x="485" y="966" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">what was proved, for which files</text>
+<text x="910" y="932" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">same.py</text>
+<text x="910" y="966" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">do two functions always agree?</text>
+<text x="1335" y="932" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">rules.py</text>
+<text x="1335" y="966" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">was a rule removed or weakened?</text>
+<text x="60" y="1032" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">testing.py</text>
+<text x="60" y="1066" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">tries random inputs</text>
+<text x="485" y="1032" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">model.py</text>
+<text x="485" y="1066" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">tries every order of steps</text>
+<text x="910" y="1032" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">touch.py</text>
+<text x="910" y="1066" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">what may a function reach?</text>
+<text x="1335" y="1032" font-size="23" fill="#0D0D12" font-weight="700" text-anchor="start" font-family="Menlo,Consolas,monospace">iolib.py, netlib.py</text>
+<text x="1335" y="1066" font-size="21" fill="#4C5160" font-weight="400" text-anchor="start">files, JSON, web requests</text>
 </svg>

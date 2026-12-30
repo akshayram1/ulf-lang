@@ -7,8 +7,8 @@ node_modules/
 *.pid
 
 # built programs
-/example/smart-bill/smart-bill
-/example/smart-bill/linux/
+/examples/smart-bill/smart-bill
+/examples/smart-bill/linux/
 
 # large or kept elsewhere
 /video-ulf/
