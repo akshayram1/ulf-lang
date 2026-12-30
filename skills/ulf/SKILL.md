@@ -78,7 +78,7 @@ Keep the old function, write the new one in another section, and run `ulf same -
 ## The format
 
 - A line `use python`, `use js`, `use c`, `use csharp` or `use java` starts a section. Functions can call functions in any section.
-- Function parameters and results need types. Local variables get a type from their first value and keep it.
+- Give parameters and results explicit types at public boundaries. Native Python can infer types from a function body or direct calls in the same section, up to eight versions. Local variables keep the type of their first value.
 - The main code is loose code (Python, JS, C#), `int main(void)` (C) or `public static void main(String[] args)` (Java).
 - Conditions must be true or false, also in Python: write `if x != 0:`, not `if x:`. (C may use a number.)
 - Types and what works per language: [references/languages.md](references/languages.md). Read it before writing C, C# or Java.
@@ -153,7 +153,7 @@ Check how many there are first. Rules cannot be about them: pass the values to a
 
 ## Dictionaries and objects
 
-An object, list or dictionary has **one name** in ulf. Code that needs two names for something that changes is refused, never quietly copied:
+An object, list or dictionary normally has one owner. Python can unify two stable names in one scope. Rebinding or sharing a nested value may still be refused.
 
 - `ps.append(p)` moves `p` into the list. Afterwards write `ps[-1].x = 3`, not `p.x = 3`.
 - To change items in a loop, go over the positions: `for i in range(len(ps)): ps[i].x += 1`. A `for p in ps` loop may only read `p`.
@@ -258,6 +258,6 @@ A person can type any number: test it with `if` in the handler. `draw` cannot ch
 ## Never do this
 
 - In Java: compare text with `equals`, use `LinkedHashMap` when you go over a map, `new ArrayList<>(List.of(...))` for a list that changes, and no lambdas, streams, interfaces, enums, JSON or requests.
-- Do not use packages in C, C# or Java, inheritance, closures, databases or web servers: they do not exist in ulf yet. Tell the user instead of inventing syntax.
+- Do not use packages in C, C# or Java, databases or web servers. For native Python single inheritance, static closures, direct generators and decorators, see the [guide](../../docs/guide.md#native-python).
 - Do not edit the output of `ulf emit`. It is for reading.
 - Do not install Python, Node, .NET or other compilers for ulf: it does not need them. `ulf doctor` shows what is missing and `ulf add` fixes it.

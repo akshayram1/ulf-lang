@@ -30,6 +30,10 @@ def py_tree(src):
         except SyntaxError as e:
             n = (e.lineno or 0) - 1
             if not 0 <= n < len(lines) or not TYPE_LINE.match(lines[n]):
+                if sys.version_info < (3, 10) and re.search(r"^[ \t]*match\s", src, re.M):
+                    from .py_classes import patterns_39
+                    tree = patterns_39("\n".join(lines), e)
+                    break
                 raise
             lines[n] = TYPE_LINE.sub(r"\1: TypeAlias =", lines[n], count=1).lstrip()
     for i, s in enumerate(tree.body):
@@ -57,7 +61,8 @@ class PyFront(Pools):
 
     def scan(self, src, first):
         """Constants of this section: top-level names that get one plain value, once."""
-        self.contracts, tree, values = Contracts(src, "#", first), self.read(src, 0, first), {}
+        self.contracts = Contracts(src, "#", first)
+        tree, values = self.read(src, 0, first), {}
         set_ = [n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load)]
         self.given, self.local = values, ()
         for s in tree.body:
@@ -171,6 +176,8 @@ class PyFront(Pools):
                 elif not isinstance(s, (ast.FunctionDef, ast.Pass)) and not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant)):
                     self.no(s, "this inside a class (only fields with a type, and functions)")
             out[c.name] = Struct(fields, "python", c.lineno, frozen=opts.get("frozen") is True)
+            if getattr(c, "identity", False):
+                out[c.name].init_params = c.parameters
         return out
 
     def default(self, v):
@@ -209,7 +216,8 @@ class PyFront(Pools):
                 funcs.append(self.func(s))
             elif isinstance(s, ast.ClassDef):
                 made = self.made[s.name]
-                rules = self.always(s.name, min([s.lineno] + [d.lineno for d in s.decorator_list]), [f for f, _, _ in made.fields])
+                # Internal types share a source line with the expression that created them.
+                rules = [] if getattr(s, "collection_helper", False) else self.always(s.name, min([s.lineno] + [d.lineno for d in s.decorator_list]), [f for f, _, _ in made.fields])
                 own_rules(self.recs[s.name], made, rules)
                 funcs += [self.func(m, self.recs[s.name]) for m in s.body if isinstance(m, ast.FunctionDef)]
             elif isinstance(s, ast.Import) and all(a.name in ("math", "sys", "json", "os", "os.path", "typing", "dataclasses", "pathlib", "concurrent.futures") + self.WEB and a.asname is None or a.name == uilib.MODULE or (a.asname or a.name) in self.modules or (a.asname or a.name.split(".")[0]) in self.packs for a in s.names):
@@ -234,9 +242,13 @@ class PyFront(Pools):
             for n in ast.walk(tree):
                 if hasattr(n, "lineno"):
                     n.lineno = line
+        from . import py_native
+        py_native.expand(tree, self, line)
         return tree
 
     def rules(self, line, *kinds):
+        if getattr(self.around, "collection_helper", False):
+            return []  # a generated loop cannot use the enclosing line's invariant
         out = []
         for kind, text, ln in self.contracts.take(line, kinds):
             body = self.read(text, ln).body
@@ -331,7 +343,12 @@ class PyFront(Pools):
             ps.append((check_name(p.arg, p.lineno), self.type(p.annotation)))
         kept, self.files = self.files, {p for p, ty in ps if ty == "file"}
         ret = "void" if f.returns is None else self.type(f.returns)
-        rules, touches = self.rules(f.lineno, "requires", "ensures"), self.contracts.touches(f.lineno)
+        from .py_collections import scope
+        scope(self, f)
+        if getattr(f, "collection_helper", False):
+            rules, touches = [], None
+        else:
+            rules, touches = self.rules(f.lineno, "requires", "ensures"), self.contracts.touches(f.lineno)
         old, self.raw, self.around = (self.raw, self.around), frozenset(), f
         no_rule(rules, PY_ARGS)
         body = give(self.block(f.body), PY_ARGS)
@@ -922,7 +939,8 @@ class PyFront(Pools):
             for p in e.values:
                 if isinstance(p, ast.FormattedValue):
                     spec = "" if p.format_spec is None else "".join(x.value if isinstance(x, ast.Constant) else "\0" for x in p.format_spec.values)
-                    if "\0" in spec or p.conversion not in (-1, None):
+                    from .py_native import legacy
+                    if spec and legacy.get() or "\0" in spec or p.conversion not in (-1, None):
                         self.no(e, "format options inside f-strings")
                     parts.append(N("tostr", ln, a=self.expr(p.value), spec=spec))
                 else:

@@ -1146,6 +1146,27 @@ class Verifier:
                 for v0, v in nums:
                     if u is not v:
                         out.append(lambda e, u0=u0, u=u, v0=v0, v=v: f"(<= (- {u(e)} {u0}) (- {v(e)} {v0}))")
+        # A bounded contribution per iteration gives a linear bound on a
+        # running sum. These are candidates only. s_while checks both base
+        # case and preservation, including paths that skip an increment.
+        if len(ints) <= 6:
+            steps = [n for n in walk(s.body) if n.k == "assign" and n.name in ints and
+                     n.x.op == "arith" and n.x.sym == "+" and n.x.a[0].op == "var" and n.x.a[0].a_name == n.name]
+            for condition in self.loop_comparisons(s.c):
+                index = condition.a[0]
+                if index.op != "var" or condition.rel not in ("<", "<=") or index.a_name not in ints:
+                    continue
+                i = index.a_name
+                for step in steps:
+                    k, v = step.name, step.x.a[1]
+                    if k == i:
+                        continue
+                    if v.op == "const" and v.v > 1:
+                        out.append(lambda e, i=i, k=k, n=v.v:
+                                   f"(<= (- {e.env[k]} {st.env[k]}) (* {n} (- {e.env[i]} {st.env[i]})))")
+                    elif v.op == "var" and v.a_name == i:
+                        out.append(lambda e, i=i, k=k:
+                                   f"(= (* 2 (- {e.env[k]} {st.env[k]})) (- (* {e.env[i]} (- {e.env[i]} 1)) (* {st.env[i]} (- {st.env[i]} 1))))")
         for x in self.loop_comparisons(s.c):
             a, b = x.a
             if x.rel in ("<", "!="):
@@ -1518,6 +1539,14 @@ class Verifier:
         return self.unknown(st, "str")
 
     x_hex = x_chr = x_fixed = texty
+
+    def x_digits(self, x, st, a):
+        # Decimal i64 has 1..20 characters, plus at most six commas.
+        self.x(a, st)
+        r = self.unknown(st, "str")
+        for i in range(3):
+            self.fact(st, f"(<= {max(1,x.width)} (tlen{i} {r}) {max(x.width,20) if x.width else 26})")
+        return r
 
     def x_show(self, x, st, a):
         t = self.x(a, st)

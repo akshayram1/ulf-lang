@@ -137,7 +137,12 @@ def fails(c):
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "a.ulf"), "w") as f:
             f.write(src)
-        code, out = run(d, "run", "a.ulf")
+        flags = ["--native", "--legacy-python"] if name == "alias" else []
+        if flags:
+            code, out = run(d, "compare", "a.ulf")
+            if code:
+                return name, False, out
+        code, out = run(d, "run", *flags, "a.ulf")
         return name, code != 0 and want in out, out
 
 

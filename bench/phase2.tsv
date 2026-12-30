@@ -1,0 +1,101 @@
+function	native	proved	details
+square	1	0	-
+clamp	1	1	-
+ratio	1	0	-
+is_even	1	1	-
+add	1	0	-
+average	1	1	-
+sign	1	1	-
+cube	1	0	-
+distance	1	0	-
+percent	1	0	-
+slug	1	0	-
+initials	0	0	Python feature not supported yet: GeneratorExp
+greet	1	1	-
+last_char	1	0	-
+palindrome	1	1	-
+header	1	0	-
+contains	1	1	-
+trim	1	1	-
+count_words	1	1	-
+first_line	1	1	-
+head	1	0	-
+size	1	1	-
+reverse	0	0	slices of a list is not supported yet; turning list[int] into text is not supported yet
+flatten	0	0	Python feature not supported yet: a list comprehension with several loops (write normal loops)
+ordered	1	1	-
+positive	1	1	-
+has_zero	1	1	-
+extent	0	0	function 'min' does not exist or is not supported yet
+descending	1	1	-
+second	1	1	-
+lookup	1	0	-
+exists	1	1	-
+unique	1	1	-
+distinct	1	1	-
+histogram	0	0	this dictionary needs a type, like: d: dict[str, int] = {}; turning void into text is not supported yet
+keys	1	1	-
+invert	0	0	Python feature not supported yet: DictComp
+get_count	1	1	-
+overlap	1	1	-
+has_vowel	0	0	Python feature not supported yet: GeneratorExp
+tri	1	0	-
+factorial	1	0	-
+zeros	1	1	-
+loop	1	1	-
+product	1	0	-
+find	1	1	-
+gcd	0	0	a condition must be true/false, not int (write a comparison, like x != 0)
+fib	1	0	-
+total	1	0	-
+nonempty	1	1	-
+money	1	1	-
+format_id	1	1	-
+format_count	1	1	-
+hex_id	0	0	this function returns a value but has no return type; turning void into text is not supported yet
+label	1	1	-
+parse	1	0	-
+show	1	1	-
+round_price	0	0	function 'round' does not exist or is not supported yet
+binary	0	0	function 'bin' does not exist or is not supported yet
+digit	1	0	-
+double	1	0	-
+by_size	1	1	-
+magnitudes	1	1	-
+swap	1	0	-
+sum_pair	1	0	-
+join_words	1	1	-
+chunk	0	0	Python feature not supported yet: a range step that is not a plain number
+unique_words	1	1	-
+truncate	1	1	-
+rank	0	0	this function returns a value but has no return type; turning void into text is not supported yet
+valid_age	1	1	-
+present	0	0	function 'bool' does not exist or is not supported yet
+empty	1	1	-
+safe_ratio	1	1	-
+long_enough	1	1	-
+same	1	1	-
+all_positive	0	0	Python feature not supported yet: GeneratorExp
+prefix	1	1	-
+odd	1	1	-
+is_between	1	1	-
+append_one	1	1	-
+via_alias	1	1	-
+sort_first	1	0	-
+last	0	0	.pop() on list[int] is not supported yet
+update	1	1	-
+push	1	1	-
+drop	0	0	this line does nothing
+replace	1	1	-
+running	0	0	this list needs an item type, like list[int]; turning void into text is not supported yet
+copy_size	1	1	-
+apply	1	0	-
+scale	1	1	-
+offset	1	0	-
+sum_squares	0	0	Python feature not supported yet: GeneratorExp
+choose	1	1	-
+safe_int	1	0	-
+repeat	1	1	-
+identity	1	1	-
+first_positive	1	1	-
+choose_max	1	1	-

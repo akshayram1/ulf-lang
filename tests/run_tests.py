@@ -49,6 +49,20 @@ BAD = [
 
 # (name, program, what `ulf check` must say about each function)
 PROOFS = [
+    ("bounded contribution", """use python
+# requires: 0 <= n <= 100000
+# ensures: result <= 7*n
+def sum_sevens(n: int) -> int:
+    total = 0
+    for i in range(n):
+        total += 7
+    return total
+""", {"sum_sevens": "proved"}),
+    ("format width", """use python
+# ensures: len(result) >= 5
+def pad(n: int) -> str:
+    return f"{n:>5}"
+""", {"pad": "proved"}),
     ("compound loop condition", """use python
 def steps(x: float) -> int:
     n = 0
@@ -239,7 +253,12 @@ def bad(case):
         p = os.path.join(d, "bad.ulf")
         with open(p, "w") as f:
             f.write(src)
-        r = subprocess.run([ULF, "run", p], capture_output=True, text=True)
+        flags = ["--native", "--legacy-python"] if name == "py list alias" else []
+        if flags:
+            same_code = subprocess.run([ULF, "compare", p], capture_output=True, text=True)
+            if same_code.returncode:
+                return name, False, same_code.stdout + same_code.stderr
+        r = subprocess.run([ULF, "run", *flags, p], capture_output=True, text=True)
     return name, r.returncode != 0 and want in r.stderr and "Traceback" not in r.stderr, r.stdout + r.stderr
 
 

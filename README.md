@@ -124,6 +124,11 @@ ulf build hello.ulf --lib    # a library for Python, Node, C# and C
 
 Also: `ulf model` tries every order of steps, `ulf same` proves that two functions agree, `ulf debug` prints every change, and `ulf add` brings in pip and npm packages. The [guide](docs/guide.md) shows each one.
 
+### Native Python
+
+Try `bin/ulf compare examples/native_python.ulf` and `bin/ulf check --native examples/native_python.ulf`.
+See the [native Python subset](docs/guide.md#native-python) for defaults, inference, sorting, tuples, sets and classes.
+
 ## Limits
 
 **ulf is an early version and not ready for production apps.** It supports a part of each language: no built-in database or web server, simple classes only.

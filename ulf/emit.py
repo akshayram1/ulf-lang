@@ -52,6 +52,26 @@ def number(v, ty):
     return f"({v}{BLOOD[ty]})" if v < 0 else f"{v}{BLOOD[ty]}"
 
 
+DIGITS = r'''/// Zero width selects comma grouping. The sign is not a digit.
+fn ulf_digits(raw: str, width: u64) -> str {
+    let out: str = ""
+    let n: u64 = raw.len()
+    let i: u64 = n
+    while i < width {
+        out.push(" ")
+        i = i + 1u64
+    }
+    i = 0u64
+    let start: u64 = if raw.starts_with("-") { 1u64 } else { 0u64 }
+    while i < n {
+        if width == 0u64 && i > start && (n - i) % 3u64 == 0u64 { out.push(",") }
+        out.push(ulf_chr(raw.byte(i).to_u32()))
+        i = i + 1u64
+    }
+    out
+}
+'''
+
 RUNTIME = r'''
 fn ulf_out(s: str) needs { std.sys.Stdio } {
     try { std.sys.Stdio.write_out(s)? } catch { std.sys.IoError { .. } => () }
@@ -486,6 +506,8 @@ class Emit(Writer):
         self.exits = any(n.k == "exit" for f in every for n in walk(f.body))
         self.needs = " needs { std.sys.Stdio" + (", std.sys.Env" if "args" in used else "") + (", std.sys.Process" if self.exits else "") + (", std.sys.Fs" if self.files else "") + (", UlfNet" if self.net else "") + (", UlfPkg" if self.pkg else "") + (", UlfUi" if self.ui else "") + " }"
         self.w(RUNTIME, -1)
+        if any(x.op == 'digits' for f in every for x in expressions(f.body)):
+            self.w(DIGITS, -1)
         self.types = every[0].types if every else {}
         self.labels = every[0].labels if every else {}
         kinds = [t for f in every for t in [t for _, t in f.params] + [f.ret] + list(f.vars.values())] + [t for s in self.types.values() for _, t in s]
@@ -1064,6 +1086,7 @@ class Emit(Writer):
         return f'"${{{c}}}n"' if ty == "big" and m == "jslog" else f'"${{{c}}}"'
 
     def x_hex(self, x, a): return f"ulf_hex({self.x(a) if BLOOD[a.ty] == 'u64' else f'({self.x(a)}).to_u64()'})"
+    def x_digits(self, x, a): return f'ulf_digits("${{{self.x(a)}}}", {x.width}u64)'
     def x_fixed(self, x, a): return f"ulf_fixed({self.x(a)}, {x.n}u64)"
 
     def x_join(self, x, *parts):

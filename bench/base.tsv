@@ -1,26 +1,26 @@
 function	native	proved	details
 square	0	0	parameter 'x' needs a type, like x: int
-clamp	1	1	
-ratio	1	0	
-is_even	1	1	
+clamp	1	1	-
+ratio	1	0	-
+is_even	1	1	-
 add	0	0	parameter 'a' needs a type, like a: int
-average	1	1	
-sign	1	1	
-cube	1	0	
+average	1	1	-
+sign	1	1	-
+cube	1	0	-
 distance	0	0	parameter 'a' needs a type, like a: int
 percent	0	0	Python feature not supported yet: default/star arguments and decorators
-slug	1	0	
+slug	1	0	-
 initials	0	0	parameter 'name' needs a type, like name: int
 greet	0	0	Python feature not supported yet: default/star arguments and decorators
-last_char	1	0	
-palindrome	1	1	
+last_char	1	0	-
+palindrome	1	1	-
 header	0	0	parameter 's' needs a type, like s: int
-contains	1	1	
-trim	1	1	
+contains	1	1	-
+trim	1	1	-
 count_words	0	0	parameter 's' needs a type, like s: int
-first_line	1	1	
-head	1	0	
-size	1	1	
+first_line	1	1	-
+head	1	0	-
+size	1	1	-
 reverse	0	0	parameter 'xs' needs a type, like xs: int
 flatten	0	0	parameter 'xs' needs a type, like xs: int
 ordered	0	0	function 'sorted' does not exist or is not supported yet; turning list[int] into text is not supported yet
@@ -28,57 +28,57 @@ positive	0	0	turning list[int] into text is not supported yet
 has_zero	0	0	parameter 'xs' needs a type, like xs: int
 extent	0	0	Python feature not supported yet: this type (use int, float, bool, str, a @dataclass, or list[...] and dict[..., ...] of these)
 descending	0	0	Python feature not supported yet: name=value in this call; turning list[int] into text is not supported yet
-second	1	1	
-lookup	1	0	
-exists	1	1	
+second	1	1	-
+lookup	1	0	-
+exists	1	1	-
 unique	0	0	parameter 'xs' needs a type, like xs: int
 distinct	0	0	function 'set' does not exist or is not supported yet
 histogram	0	0	parameter 'xs' needs a type, like xs: int
 keys	0	0	function 'sorted' does not exist or is not supported yet; turning list[str] into text is not supported yet
 invert	0	0	parameter 'd' needs a type, like d: int
-get_count	1	1	
+get_count	1	1	-
 overlap	0	0	parameter 'a' needs a type, like a: int
 has_vowel	0	0	Python feature not supported yet: GeneratorExp
-tri	1	0	
+tri	1	0	-
 factorial	0	0	parameter 'n' needs a type, like n: int
-zeros	1	1	
-loop	1	1	
-product	1	0	
-find	1	1	
+zeros	1	1	-
+loop	1	1	-
+product	1	0	-
+find	1	1	-
 gcd	0	0	parameter 'a' needs a type, like a: int
 fib	0	0	Python feature not supported yet: this assignment target
 total	0	0	parameter 'xs' needs a type, like xs: int
-nonempty	1	1	
+nonempty	1	1	-
 money	0	0	Python feature not supported yet: format options inside f-strings (they work for values of a package)
 format_id	0	0	Python feature not supported yet: format options inside f-strings (they work for values of a package)
 format_count	0	0	Python feature not supported yet: format options inside f-strings (they work for values of a package)
 hex_id	0	0	parameter 'n' needs a type, like n: int
-label	1	1	
-parse	1	0	
+label	1	1	-
+parse	1	0	-
 show	0	0	parameter 'x' needs a type, like x: int
 round_price	0	0	function 'round' does not exist or is not supported yet
 binary	0	0	function 'bin' does not exist or is not supported yet
-digit	1	0	
+digit	1	0	-
 double	0	0	parameter 'xs' needs a type, like xs: int
 by_size	0	0	Python feature not supported yet: name=value in this call; turning list[str] into text is not supported yet
 magnitudes	0	0	Python feature not supported yet: name=value in this call; turning list[int] into text is not supported yet
 swap	0	0	Python feature not supported yet: this assignment target
 sum_pair	0	0	a tuple here (it works for values that go to a package) is not supported yet
-join_words	1	1	
+join_words	1	1	-
 chunk	0	0	parameter 's' needs a type, like s: int
 unique_words	0	0	function 'set' does not exist or is not supported yet
 truncate	0	0	Python feature not supported yet: default/star arguments and decorators
 rank	0	0	parameter 'xs' needs a type, like xs: int
-valid_age	1	1	
+valid_age	1	1	-
 present	0	0	parameter 's' needs a type, like s: int
-empty	1	1	
-safe_ratio	1	1	
+empty	1	1	-
+safe_ratio	1	1	-
 long_enough	0	0	Python feature not supported yet: default/star arguments and decorators
 same	0	0	parameter 'a' needs a type, like a: int
 all_positive	0	0	parameter 'xs' needs a type, like xs: int
-prefix	1	1	
+prefix	1	1	-
 odd	0	0	parameter 'n' needs a type, like n: int
-is_between	1	1	
+is_between	1	1	-
 append_one	0	0	'append_one' changes this list, so pass a list variable
 via_alias	0	0	two names for one list ('xs'). Build a new list for the second place, or use the first place directly. This is not supported yet
 sort_first	0	0	this line does nothing
@@ -88,14 +88,14 @@ push	0	0	'xs' was stored in 'ys' on line 4, and one list cannot have two names i
 drop	0	0	this line does nothing; 'drop' changes this list, so pass a list variable
 replace	0	0	'replace' changes this dictionary, so pass a dictionary variable
 running	0	0	parameter 'xs' needs a type, like xs: int
-copy_size	1	1	
+copy_size	1	1	-
 apply	0	0	Python feature not supported yet: Lambda
 scale	0	0	Python feature not supported yet: FunctionDef
 offset	0	0	Python feature not supported yet: Lambda
 sum_squares	0	0	parameter 'n' needs a type, like n: int
-choose	1	1	
-safe_int	1	0	
+choose	1	1	-
+safe_int	1	0	-
 repeat	0	0	Python feature not supported yet: default/star arguments and decorators
 identity	0	0	parameter 'x' needs a type, like x: int
-first_positive	1	1	
+first_positive	1	1	-
 choose_max	0	0	parameter 'a' needs a type, like a: int

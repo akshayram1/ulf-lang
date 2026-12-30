@@ -145,7 +145,16 @@ def finds(case):
 def rules(case):
     name, src, code, texts = case
     with tempfile.TemporaryDirectory() as d:
-        got = ulf("check", put(d, src))
+        flags = ["--native", "--legacy-python"] if name == "second name for a list" else []
+        if flags:
+            test = src + "\nitems = [2]\nf(items)\nprint(len(items), items[1])"
+            result = ulf("compare", put(d, test))
+            if result[0]:
+                return "rule: " + name, False, str(result)
+            info = look(put(d, src))
+            if not info["ok"] or info["touches"][0]["touches"] != ["parameters"]:
+                return "rule: " + name, False, str(info)
+        got = ulf("check", put(d, src), *flags)
         return "rule: " + name, got[0] == code and all(t in got[1] for t in texts) and "Traceback" not in got[1], str(got)
 
 

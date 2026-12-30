@@ -1,6 +1,10 @@
 # Working on ulf
 
 ```sh
+python3 tests/pynative_tests.py       # calls, inference, formats, aliases, invariants
+python3 tests/py_collections_tests.py  # sorting, tuples and sets
+python3 tests/py_functions_tests.py    # callbacks, decorators, closures and generators
+python3 tests/py_classes_tests.py      # classes, match and context managers
 python3 tests/run_tests.py      # all fixed tests, a few seconds
 python3 tests/cache_tests.py    # the build cache and its safety
 python3 tests/proof_tests.py    # receipts, rule changes, same, trusted proofs, and attempts to fool them

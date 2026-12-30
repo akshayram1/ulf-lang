@@ -612,9 +612,30 @@ You write a class for the state, handlers that change it, and one function that 
 
 Complete example: [../examples/bill_ui.ulf](../examples/bill_ui.ulf).
 
+### Native Python
+
+Use the ordinary `use python` header. Run `bin/ulf compare examples/native_python.ulf` for a small example.
+`--native` is accepted on check, run and build. The compiler at this stage refuses unsupported constructs.
+`--legacy-python` also checks whether the source fits the earlier native subset.
+
+- Functions may omit parameter and result annotations when direct calls in the same section or the body determine a unique type per version.
+  Each function can have up to eight native versions. Give parameters explicit types at public boundaries, across sections, for indirect calls or when inference is ambiguous.
+- Use immutable literal defaults and keyword calls. Keep expressions that have effects in parameter order. Native f-strings accept formats such as `{x:.2f}`, `{n:>5}` and `{n:,}`.
+- Use `sorted(xs)` or `xs.sort()` on scalar lists. Sorting is stable, including with `reverse=True`. Keys include `len`, `abs`, `str.lower`, `str.upper` and simple lambdas. NaN keys stop the program.
+- Tuples have fixed scalar fields. Return several values, unpack them, or use a constant index. Printing collections containing strings currently requires ASCII.
+- Sets hold integers or strings. Use membership, add, remove, discard, clear, comparisons, union, intersection, difference and symmetric difference. Use `sorted(s)` before printing or looping over a set. A key that could leave ties is refused.
+- Two stable names may refer to one list, dictionary or object when ulf can replace one name throughout the remaining scope. Rebinding or sharing part of a container can still be refused.
+- A direct lambda, a known function argument, a local closure with known captures or a simple wrapper decorator can be compiled. A generator used directly by a loop can have one loop, an optional filter and one yield. The generator cannot escape the loop.
+- A class can have one base. A typed initializer assigns its arguments directly to fields in order, optionally forwarding base fields to `super().__init__` first. Read-only properties, literal match cases and simple context managers that never suppress errors are supported. Python 3.9 reads single-line match headers. Comparing them needs Python 3.10 or later.
+
+These forms lower to the same checked operations as ordinary code. `check --json` reports generated functions too.
+An open helper leaves safety of the whole program open. A proof of safety alone does not establish sorting order or correctness of a result.
+The verifier proposes bounds on counters and running sums and checks the initial state and every loop step before using them.
+Native integers are signed 64-bit. Overflow stops execution where Python would keep going.
+
 ## 16. What it cannot do yet
 
-- **No** packages for C, C# and Java, no `ulf remove`, no check for known security problems in packages, no database or web server of its own. Files, JSON and requests work. Classes are simple: no inheritance, and one object has one name
+- **No** packages for C, C# and Java, no `ulf remove`, no check for known security problems in packages, no database or web server of its own. Files, JSON and requests work. Only limited single inheritance and stable aliases are supported in Python.
 - **No** requests, JSON, windows, lambdas, streams, interfaces or enums in Java yet. Put a request or JSON into a Python, JavaScript or C# function in the same file, and call it from Java
 - **No** Windows, and no Intel Macs
 - Python and JavaScript whole numbers are 64-bit: the program stops when they overflow

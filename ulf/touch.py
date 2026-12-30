@@ -24,7 +24,7 @@ INPUTS = {"line": ("input",), "ask": ("input", "print"), "all": ("input",), "byt
 STATEMENTS = {"assign": (), "put": (), "setidx": (), "append": (), "expr": (), "if": (), "while": (), "return": (), "break": (), "continue": (), "raise": (), "halt": (), "try": (),
               "handler": (), "print": ("print",), "exit": ("exit",)}
 PURE = set("""const var entry result listref ref len idx pick field size arith farith fneg bits shift cmp and or not nonzero pyfmod floordiv floormod pow pyshl pyshr cond conv math abs minmax
-list fill copy show hex chr fixed join text none must always make dict dget dgetor dhas dslots dkeys dvals dkey dval dsame lhas errname errid errtext erris input call""".split())
+list fill copy show hex chr fixed digits join text none must always make dict dget dgetor dhas dslots dkeys dvals dkey dval dsame lhas errname errid errtext erris input call""".split())
 
 
 def unknown(what, line):

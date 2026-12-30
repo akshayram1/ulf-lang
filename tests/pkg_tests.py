@@ -273,7 +273,12 @@ def same(c):
 def case(c):
     with tempfile.TemporaryDirectory() as d:
         put(d, c[1])
-        r = run(d, "run", "main.ulf")
+        flags = ["--native", "--legacy-python"] if c[0] in ("format outside", "keywords outside") else []
+        if flags:
+            same = run(d, "compare", "main.ulf")
+            if same[0]:
+                return c[0], False, str(same)
+        r = run(d, "run", *flags, "main.ulf")
         return c[0], r[0] == c[2] and c[3] in r[1] + r[2] and "bug in ulf" not in r[2], str(r)
 
 

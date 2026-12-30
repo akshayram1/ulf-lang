@@ -1655,6 +1655,8 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
             return self.json_fits(el, line, reads, False, strict)
         if ty.startswith("rec:"):
             s, name = self.types[ty[4:]], self.t(ty)
+            if hasattr(s, "init_params"):
+                self.no("JSON conversion of a class with a custom initializer", line)
             if self.lang == "python" and not s.typed and not (strict is True and top) and strict != "asdict":
                 self.bad(f"json.loads gives dictionaries, not {name} objects. Make {name} a TypedDict, or write {name}(**json.loads(text)) if all its fields are plain values" if reads else
                          f"json.dumps cannot write the @dataclass {name} (use json.dumps(asdict(x)))", line)
@@ -1962,7 +1964,14 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
 
     def e_tostr(self, e, want):
         if getattr(e, "spec", None):
-            raise UlfError("Python feature not supported yet: format options inside f-strings (they work for values of a package)", e.line, "unsupported")
+            x = self.expr(e.a, None)
+            fixed = re.fullmatch(r"\.([0-9]{1,2})f", e.spec)
+            if fixed and x.ty in ("i64", "f64"):
+                return X("fixed", "str", self.conv(x, "f64"), n=int(fixed[1]), line=e.line)
+            width = re.fullmatch(r">([1-9][0-9]{0,3})", e.spec)
+            if x.ty == "i64" and (width or e.spec == ","):
+                return X("digits", "str", x, width=int(width[1]) if width else 0, line=e.line)
+            raise UlfError("Python feature not supported yet: format options inside f-strings (use .2f for numbers, >5 or , for int)", e.line, "unsupported")
         return self.show(e.a)
 
     def e_join(self, e, want):
@@ -2093,7 +2102,13 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
             self.bad(f"write {name}(field=value, ...)", ln)
         if len(args) > len(s.fields):
             self.bad(f"{name} has {len(s.fields)} field(s), but got {len(args)}", ln)
-        given = [(f[0], a) for f, a in zip(s.fields, args)] + [(key_name(f), a) for f, a in e.kw]
+        keywords = e.kw
+        if hasattr(s, "init_params"):
+            fields = dict(zip(s.init_params, (f[0] for f in s.fields)))
+            if len(args) > len(fields) or any(k not in fields for k, _ in keywords):
+                self.bad(f"{name} expects these parameters: {', '.join(fields) or 'none'}", ln)
+            keywords = [(fields[k], a) for k, a in keywords]
+        given = [(f[0], a) for f, a in zip(s.fields, args)] + [(key_name(f), a) for f, a in keywords]
         seen = {}
         for f, a in given:
             t = s.type_of(f)
@@ -2123,6 +2138,8 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
             self.no("copying a value that is not in a variable, which", ln)
         kw = [(key_name(f), v) for f, v in e.kw]
         s, new = self.types[x.ty[4:]], dict(kw)
+        if hasattr(s, "init_params"):
+            self.no("dataclass replacement on an ordinary class", ln)
         for f in new:
             if s.type_of(f) is None:
                 self.bad(f"{self.t(x.ty)} has no field '{f}'", ln)
@@ -2139,7 +2156,7 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
         s = self.types[a.ty[4:]]
         if self.lang == "java" and not s.record:
             self.no("comparing objects of a class with equals (compare their fields, or make it a record)", ln)
-        if s.typed or self.lang in ("js", "c") or self.lang == "csharp" and not getattr(s, "by_place", False):
+        if hasattr(s, "init_params") or s.typed or self.lang in ("js", "c") or self.lang == "csharp" and not getattr(s, "by_place", False):
             self.no("comparing whole objects (compare their fields)", ln)
         if any(composite(t) or plain(t) in FLOATS for _, t, _ in s.fields) or not is_place(a) or not is_place(b):
             self.no("comparing these with " + ("equals (records work when both are in variables, and have no double, float, list or object inside)" if self.lang == "java" else "== (compare their fields)") + ", which", ln)
@@ -2340,6 +2357,16 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
                 if name:
                     out.append(X("ref", ty, x, mut=change, line=a.line))
                     continue
+            # A literal of scalars has a fresh owner. Materialize it once for
+            # a mutable parameter. Never move a call or a read across another
+            # argument, or hoist values outside a repeated condition.
+            if (change and self.lang == f.lang == "python" and self.hoist is not None
+                    and a.k in ("list", "dict") and all(v.k in ("int", "float", "str", "bool") for v in a.items)):
+                value = self.pass_value(a, ty, f, p)
+                name = self.hide("argument", ty)
+                self.hoist.append(S("assign", a.line, name=name, x=value))
+                out.append(X("listref", ty, a_name=name, mut=True, line=a.line))
+                continue
             if change:
                 self.bad(f"'{e.name}' changes this {self.kind(ty)}, so pass a {self.kind(ty)} variable", a.line)
             out.append(self.pass_value(a, ty, f, p))

@@ -1,6 +1,6 @@
 """python3 bench/measure_coverage.py > bench/base.tsv  (repeat with phase name)."""
 from coverage_cases import CASES
-import os, subprocess, json, tempfile, sys
+import subprocess, json, tempfile, sys
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 assert len(CASES) == 100
@@ -21,4 +21,4 @@ with tempfile.TemporaryDirectory() as d:
             built = got.returncode==0 and want==got.stdout
             if not built: detail = got.stderr.decode() or repr((want,got.stdout))
         proved = built and any(f["name"]==name and f["status"]=="proved" and f["ends"] for f in report["functions"])
-        print(name,int(built),int(proved)," ".join(detail.split()),sep="\t",flush=True)
+        print(name,int(built),int(proved)," ".join(detail.split()) or "-",sep="\t",flush=True)

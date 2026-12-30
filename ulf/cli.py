@@ -357,6 +357,8 @@ def cmd_check(a):
         return int(bool(bad))
     for f in found:
         say(a.file, src, f["line"], f"{f['severity']}: {f['message']}")
+        if f["code"].startswith("may_stop_") and f.get("hint"):
+            print("  hint: " + f["hint"], file=sys.stderr)
     for r in results:
         if not r["items"]:
             what = "main code" if r["top"] else shown(r["name"])
@@ -759,6 +761,11 @@ def original(src, d, given=None, packs=None, args=()):
         from .pkglib import command
         own = ready(packs, lang)
         cmd = [command(lang, own)] + [x for x in cmd[1:] if own or x != "-s"]
+    if lang == "python" and sys.version_info < (3, 10) and re.search(r"^\s*match\s+.+:\s*$", code, re.M) and cmd[0] == sys.executable:
+        new = os.path.join(HOME, "tools", "python", "bin", "python3")
+        cmd[0] = new if os.path.isfile(new) else next((shutil.which(f"python3.{v}") for v in range(14,9,-1) if shutil.which(f"python3.{v}")), "")
+        if not cmd[0]:
+            raise UlfError("comparing match requires Python 3.10 or newer (ulf add python)", 0, "setup")
     if not shutil.which(cmd[0]):
         raise UlfError(f"this comparison needs {cmd[0]}, which is not installed (programs themselves do not need it)", 0, "setup")
     env = dict(os.environ, DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", LANG="en_US.UTF-8")
@@ -899,6 +906,9 @@ def main(argv=None):
             p.add_argument("args", nargs="*", metavar="ARGUMENT", help="arguments for the program. Those that start with - go behind --, like: ulf " + name + " app.ulf -- -v file.txt")
         if name in ("run", "build", "debug", "check"):
             p.add_argument("--no-cache", action="store_true", help="build and prove again, and store nothing")
+        if name in ("check", "run", "build"):
+            p.add_argument("--native", action="store_true", help="require native code throughout")
+            p.add_argument("--legacy-python", action="store_true", help="also check compatibility with the original native Python subset")
         if name in ("run", "build"):
             p.add_argument("--no-verify", action="store_true", help="skip proving the rules")
             p.add_argument("--trust-proofs", action="store_true", help="faster: leave out overflow checks that were proved unnecessary")
@@ -961,6 +971,13 @@ def main(argv=None):
         print(HELP)
         return 0
     try:
+        if getattr(a, "legacy_python", False):
+            from .py_native import legacy
+            token = legacy.set(True)
+            try:
+                typed(load(a.file))
+            finally:
+                legacy.reset(token)
         return a.fn(a)
     except UlfError as e:
         path = getattr(a, "file", None) or "ulf " + a.command
