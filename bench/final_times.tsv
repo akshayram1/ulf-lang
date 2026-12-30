@@ -1,0 +1,26 @@
+program	python_ms	ulf_ms	mode	proof
+classes	67.004	5.825	native	open
+dictionaries	34.008	6.915	native	open
+formatting	40.219	10.573	native	open
+json_read	55.774	6.096	native	open
+lambda_map	46.893	6.278	native	open
+loops	143.378	9.455	native	open
+route	29.16	5.535	native	open
+sets	29.575	5.412	native	proved
+sort	32.642	10.594	native	proved
+text	44.591	11.224	native	open
+tuples	34.14	8.576	native	proved
+untyped	45.926	8.332	native	proved
+program	base_ms	phase2_ms	change_percent
+fib_c	302.869	320.466	5.81
+fib_cs	320.33	354.195	10.57
+fib_js	542.603	540.343	-0.42
+fib_py	417.525	374.16	-10.39
+mandel_c	116.048	114.793	-1.08
+mandel_cs	114.653	109.737	-4.29
+mandel_js	106.472	107.562	1.02
+mandel_py	133.768	131.194	-1.92
+sieve_c	323.333	379.499	17.37
+sieve_cs	477.811	364.766	-23.66
+sieve_js	265.982	255.907	-3.79
+sieve_py	251.842	241.937	-3.93

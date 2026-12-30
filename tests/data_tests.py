@@ -1,6 +1,7 @@
 """Dictionaries, structs and nested lists: what must be refused, how a program stops, and attempts to fool the prover."""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -142,6 +143,10 @@ def fails(c):
             code, out = run(d, "compare", "a.ulf")
             if code:
                 return name, False, out
+        problem = fallback_cases.compare("data", name, src, d)
+        if problem:
+            return name, False, problem
+        flags = flags or fallback_cases.native(src, c in REFUSED)
         code, out = run(d, "run", *flags, "a.ulf")
         return name, code != 0 and want in out, out
 

@@ -5,6 +5,11 @@ python3 tests/pynative_tests.py       # calls, inference, formats, aliases, inva
 python3 tests/py_collections_tests.py  # sorting, tuples and sets
 python3 tests/py_functions_tests.py    # callbacks, decorators, closures and generators
 python3 tests/py_classes_tests.py      # classes, match and context managers
+python3 tests/full_tests.py            # Python fallback, effects and receipt tampering
+python3 tests/fuzz_full.py 1 8          # compare mixed programs with Python
+python3 tests/server_tests.py --requests 20  # local HTTP smoke test
+python3 tests/server_tests.py --crash-worker # recovery and 10,000 requests
+python3 bench/measure_coverage.py       # frozen sample of 100 functions
 python3 tests/run_tests.py      # all fixed tests, a few seconds
 python3 tests/cache_tests.py    # the build cache and its safety
 python3 tests/proof_tests.py    # receipts, rule changes, same, trusted proofs, and attempts to fool them
@@ -25,7 +30,9 @@ python3 tests/fuzz.py 1 12      # random programs; change 1 for different ones
 python3 bench/bench.py          # speed, about a minute
 ```
 
-Only people working on ulf need Node, Clang, .NET, Go, Rust and Z3: the tests compare ulf with the real languages. Users do not need them.
+Language comparisons use the corresponding runtimes, including Node, Clang, .NET, Go and Rust. Proof tests and native server builds need Z3. Run server tests with `FASTAPI_PYTHON` set to an existing interpreter that has FastAPI, Uvicorn and TestClient support. Blood’s `http` package must already be available offline.
+
+When changing Python lowering, compare both output and exit status with CPython. Add a proof and a counterexample or refusal for each new form. Check `--native` so fallback cannot hide a regression. For mixed programs verify classification, effects and receipt validation. For routes include invalid input and a handler the prover must reject.
 
 How the code fits together: [notes/design.md](notes/design.md). What is next: [notes/roadmap.md](notes/roadmap.md).
 

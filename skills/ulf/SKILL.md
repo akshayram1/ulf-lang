@@ -1,11 +1,11 @@
 ---
 name: ulf
-description: Write, prove, debug and speed up .ulf programs. A .ulf file holds Python, JavaScript, C, C# or Java code (or a mix) that the ulf compiler turns into one native program. Use when the user mentions ulf, when a task touches a `.ulf` file, or when code should be formally verified with `requires` / `ensures` / `invariant` rules.
+description: Write, prove, debug and speed up .ulf programs. A .ulf file holds Python, JavaScript, C, C# or Java code (or a mix) that ulf compiles to native code, with optional Python fallback. Use when the user mentions ulf, when a task touches a `.ulf` file, or when code should be formally verified with `requires` / `ensures` / `invariant` rules.
 ---
 
 # ulf
 
-One or more `.ulf` files, sections in Python, JavaScript, C, C# or Java, one native program. The code is a typed subset of each language.
+One or more `.ulf` files can use Python, JavaScript, C, C# or Java. A single Python module can include real Python at runtime. Verify its execution mode before promising a native executable.
 ulf is an early version: if something is missing, the compiler says so with a line number. Trust its message over your memory.
 
 ## Work in this loop
@@ -242,9 +242,17 @@ result from Python (`import calc`), Node (`require("./calc.node")`), C# (`CalcLi
 `import ulf_ui as ui` (JS `import * as ui from "ulf_ui"`, C# `using UlfUi;`), a class for the state, handlers that change it, one `draw(state, v)` with `v.label`, `v.button`, `v.number`, `v.text`, `v.switch`, `v.row`, then `ui.run("Title", 440, 320, state, draw)`.
 A person can type any number: test it with `if` in the handler. `draw` cannot change the state. Test with `ULF_UI=text`. Start from `examples/bill_ui.ulf`.
 
+## Python execution modes
+
+Use `use python` for both [native](../../docs/guide.md#native-python) and [mixed](../../docs/guide.md#real-python) programs. Check `ulf check --json FILE` and read each classification, status, reason and effects. Use `--native` on check, build and run when fallback is unacceptable. Keep rules in closed typed functions. Real Python and native callbacks into Python are unproved and can touch everything. Mixed programs need a compatible Python at runtime. Never install extras by hand.
+
+## HTTP routes
+
+Begin with `examples/api.ulf`. Run `ulf check --native FILE` and resolve every route safety issue. Treat all inputs as unknown and guard calls to helpers with preconditions. Do not assume a precondition on a route. Only synchronous GET, POST, PUT and DELETE handlers with simple JSON models are native. Keep `127.0.0.1` unless the user explicitly requests exposure. See [limits and differences](../../docs/guide.md#differences-from-fastapi) before promising compatibility. An app delegated to real FastAPI has no native proof.
+
 ## Fast code
 
-`ulf` programs are native, so the usual rules for native code apply:
+For native code, apply the usual performance rules.
 
 - Make lists at full size (`[0] * n`, `new Array(n).fill(0)`, `calloc`, `new int[n]`) instead of growing them.
 - Use whole numbers for counting. In JS write `int`; `number` and `float` are decimals.
@@ -258,6 +266,6 @@ A person can type any number: test it with `if` in the handler. `draw` cannot ch
 ## Never do this
 
 - In Java: compare text with `equals`, use `LinkedHashMap` when you go over a map, `new ArrayList<>(List.of(...))` for a list that changes, and no lambdas, streams, interfaces, enums, JSON or requests.
-- Do not use packages in C, C# or Java, databases or web servers. For native Python single inheritance, static closures, direct generators and decorators, see the [guide](../../docs/guide.md#native-python).
+- Do not use packages in C, C# or Java or assume a built-in database. For native Python single inheritance, static closures, direct generators and decorators, see the [guide](../../docs/guide.md#native-python).
 - Do not edit the output of `ulf emit`. It is for reading.
 - Do not install Python, Node, .NET or other compilers for ulf: it does not need them. `ulf doctor` shows what is missing and `ulf add` fixes it.

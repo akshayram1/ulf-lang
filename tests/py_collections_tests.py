@@ -79,7 +79,7 @@ def main():
 
         def check(source):
             file.write_text("use python\n" + source + "\n")
-            run = subprocess.run([ULF, "check", "--json", file], capture_output=True, text=True)
+            run = subprocess.run([ULF, "check", "--native", "--json", file], capture_output=True, text=True)
             assert run.stdout, run.stderr
             return json.loads(run.stdout)
 
@@ -96,6 +96,8 @@ def main():
                 count += 1
         for source, expected in REFUSE:
             report = check(source)
+            compared = subprocess.run([ULF, "compare", file], capture_output=True, timeout=40)
+            assert compared.returncode == 0, (source, compared.stdout, compared.stderr)
             assert not report["ok"] and any(expected in p["message"] and p["line"] > 1 for p in report["problems"]), report
             count += 1
     print(f"{count}/{len(COMPARE) + 2*len(PROOFS) + len(REFUSE)} Python collection checks passed")

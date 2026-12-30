@@ -27,7 +27,8 @@ HELP = """Write Python, JavaScript, C, C# or Java in a .ulf file. Get one fast n
   ulf new app.ulf [language]  start a file
   ulf run app.ulf             build and run   (ulf run app.ulf -- a b gives the program two arguments)
   ulf check app.ulf           find mistakes and prove rules, without running   (--json for AI tools)
-  ulf build app.ulf -o app    make a native program
+  ulf build app.ulf -o app    make an executable
+  --native                    require native code on check, run or build
   ulf build app.ulf --lib     make a library that Python, Node, C# and C programs can call
   ulf debug app.ulf           run with every rule checked and every change printed
   ulf same app.ulf old new    prove that two functions give the same answer for every input
@@ -999,6 +1000,7 @@ def main(argv=None):
     a, rest = ap.parse_known_args(argv[:at])  # everything behind the first -- belongs to the program
     if rest:
         ap.error("unrecognized arguments: " + " ".join(rest) + (f" (put the arguments of your program behind --, like: ulf {a.command} app.ulf -- {' '.join(rest)})" if a.command in WITH_ARGS else ""))
+    a.invocation = argv
     if at < len(argv):
         a.args += argv[at + 1:]
     if not a.command:
@@ -1026,11 +1028,20 @@ def main(argv=None):
                         raise UlfError("server modules cannot be libraries or --since baselines",1,"unsupported")
                     token = server.active.set(a.server)
                     try:
+                        if not getattr(a,"native",False):
+                            try:
+                                typed(raw)
+                            except UlfError as e:
+                                if e.code not in ("type","unsupported"):
+                                    raise
+                                from .hybrid import execute
+                                return execute(a,path,raw,e,server=True)
                         return a.fn(a)
                     finally:
                         server.active.reset(token)
             if re.search(r"^use[ \t]+(?:py|python)\s*;?\s*$",raw,re.M) and not (
-                    getattr(a,"native",False) or getattr(a,"lib",False) or getattr(a,"legacy_python",False)):
+                    getattr(a,"native",False) or getattr(a,"lib",False) or getattr(a,"legacy_python",False)
+                    or getattr(a,"since",None)):
                 from .front import MARK
                 try:
                     source = load(path)
@@ -1038,7 +1049,9 @@ def main(argv=None):
                 except UlfError as e:
                     if MARK in loaded.get(path, "") or getattr(e, "place", (path,))[0] != path:
                         raise
-                    if re.search(r"^use[ \t]+(?:js|javascript|c|cs|csharp)\b",raw,re.M):
+                    if re.search(r"^use[ \t]+(?:js|javascript|c|cs|csharp|java)\b",raw,re.M):
+                        if e.code=="unsupported":
+                            raise UlfError(e.msg+" (REAL Python cannot be linked into mixed-language files)",e.line,e.code)
                         raise
                     from .hybrid import execute
                     return execute(a,path,raw,e)

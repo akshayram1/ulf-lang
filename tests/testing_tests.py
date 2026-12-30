@@ -1,6 +1,7 @@
 """assert in every language, attempts to prove something false with it, and 'ulf test': tests with and without random inputs. python3 tests/testing_tests.py [part of a name]"""
 import json, os, random, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -145,7 +146,10 @@ def stops(c):
     name, src, want, before = c
     with tempfile.TemporaryDirectory() as d:
         put(d, src)
-        code, out, err = run(d, "run", "--no-cache", "a.ulf")
+        problem = fallback_cases.compare("testing", name, src, d)
+        if problem:
+            return name, False, problem
+        code, out, err = run(d, "run", "--no-cache", *fallback_cases.native(src, name == "not catchable"), "a.ulf")
     return "stops: " + name, code != 0 and want in err and out == before and "Traceback" not in err, out + err
 
 

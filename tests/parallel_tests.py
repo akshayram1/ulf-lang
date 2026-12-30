@@ -2,6 +2,7 @@
 part, and attempts to fool the prover. Everything talks to a server in this program. python3 tests/parallel_tests.py [part of a name]"""
 import json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -316,7 +317,7 @@ def same(c):
 
 def case(c):
     name, src, want = c
-    code, out, err = with_file(src, "run")
+    code, out, err = with_file(src, "run", *fallback_cases.native(src, name.startswith("refused:")))
     return name, code != 0 and want in out + err and out == "" and not any(w in err for w in ("internal", "bug", "Traceback")), out + err
 
 

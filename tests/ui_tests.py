@@ -2,6 +2,7 @@
 Every program runs twice: with the screen as text (ULF_UI=text), and with the real controls in a window that stays hidden (ULF_UI=hidden, only on a Mac)."""
 import os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -169,7 +170,7 @@ def stops(d, name, text, steps, want):
 
 
 def refused(d, name, text, want, line):
-    code, _, err = ulf("check", put(d, name, text))
+    code, _, err = ulf("check", *fallback_cases.native(text), put(d, name, text))
     if not code or want not in err or "internal" in err or "Traceback" in err or line and f".ulf:{line}: " not in err:
         return f"exit {code}, {err}"
     return None

@@ -159,6 +159,7 @@ REFUSE = {
     "native effects": REAL_CODE + "# touches: nothing\ndef log(n: int) -> None:\n    print(n)\n",
     "secret detector": REAL_CODE + "print('sk-" + "a1" * 12 + "')\n",
     "mixed sections": REAL_CODE + "use js\nconsole.log(1)\n",
+    "mixed Java section": REAL_CODE + "use java\npublic class Main {}\n",
 }
 
 

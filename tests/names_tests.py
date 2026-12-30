@@ -1,6 +1,7 @@
 """Fields whose name in JSON is no name in the code: the same as real Python, Node and .NET, and everything that must be refused."""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -169,7 +170,10 @@ def same(case):
 def run(case):
     name, src, code, texts = case
     with tempfile.TemporaryDirectory() as d:
-        got = ulf("run", put(d, src))
+        problem = fallback_cases.compare("names", name, src, d)
+        if problem:
+            return name, False, problem
+        got = ulf("run", *fallback_cases.native(src, code == 1), put(d, src))
         return name, got[0] == code and all(t in got[1] for t in texts) and "bad\n" not in got[1] and "Traceback" not in got[1] and "key__k" not in got[1].replace("key__k61_", ""), str(got)
 
 

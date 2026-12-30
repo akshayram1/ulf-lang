@@ -1,6 +1,7 @@
 """Runs every check at the same time. Usage: python3 tests/run_tests.py"""
 import glob, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -258,6 +259,10 @@ def bad(case):
             same_code = subprocess.run([ULF, "compare", p], capture_output=True, text=True)
             if same_code.returncode:
                 return name, False, same_code.stdout + same_code.stderr
+        problem = fallback_cases.compare("run", name, src, d)
+        if problem:
+            return name, False, problem
+        flags = flags or fallback_cases.native(src, name in fallback_cases.SAFE["run"] or name == "py syntax")
         r = subprocess.run([ULF, "run", *flags, p], capture_output=True, text=True)
     return name, r.returncode != 0 and want in r.stderr and "Traceback" not in r.stderr, r.stdout + r.stderr
 

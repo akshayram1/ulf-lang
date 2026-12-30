@@ -129,9 +129,15 @@ Also: `ulf model` tries every order of steps, `ulf same` proves that two functio
 Try `bin/ulf compare examples/native_python.ulf` and `bin/ulf check --native examples/native_python.ulf`.
 See the [native Python subset](docs/guide.md#native-python) for defaults, inference, sorting, tuples, sets and classes.
 
+### Python fallback and HTTP routes
+
+Use the ordinary `use python` header for [mixed Python](examples/full_python.ulf). Run `bin/ulf check --json examples/full_python.ulf` to see which definitions need CPython and why. Mixed programs require Python at runtime. Only the checked Blood subset can earn a proof. `--native` on check, run and build disables automatic fallback.
+
+Try `bin/ulf run --native examples/api.ulf` for a [FastAPI-style server](docs/guide.md#native-http-server) at `127.0.0.1:8000`. Its native executable runs without Python. Z3 must establish route safety before the build. The first version handles one request at a time, with bounded JSON bodies and a supervised worker.
+
 ## Limits
 
-**ulf is an early version and not ready for production apps.** It supports a part of each language: no built-in database or web server, simple classes only.
+**ulf is an early version and not ready for production apps.** It supports a part of each language: no built-in database.
 A proof relies on ulf, Z3, Blood and Clang being correct. What behaves differently from the real languages: [notes/differences.md](notes/differences.md).
 
 ## Help build it

@@ -4,16 +4,16 @@ From install to your first proved program. Every example here is in [examples/](
 of ulf 0.1.0 on an Apple Silicon Mac, 29 December 2026.
 
 **Contents:** [What it is](#1-what-ulf-is) · [Install](#2-install) · [First program](#3-your-first-program) · [Rules](#4-add-a-rule-and-let-ulf-prove-it) ·
-[Mixing languages](#5-mix-languages-in-one-file) · [Debug](#6-debug) · [Build](#7-build-a-program-and-its-receipt) · [Libraries](#8-use-it-inside-your-own-app) ·
-[Translation](#9-move-old-code-safely) · [AI](#10-use-it-with-an-ai) · [Errors](#11-errors-and-empty-values) · [Requests](#12-api-requests-and-ai-models) ·
-[Packages](#13-packages-from-pip-and-npm) · [Limits](#14-what-it-cannot-do-yet) · [Problems](#15-when-something-goes-wrong)
+[Tests](#5-test-your-code) · [Mixing languages](#6-mix-languages-in-one-file) · [Debug](#7-debug) · [Build](#8-build-a-program-and-its-receipt) · [Libraries](#9-use-it-inside-your-own-app) ·
+[Translation](#10-move-old-code-safely) · [AI](#11-use-it-with-an-ai) · [Errors](#12-errors-and-empty-values) · [Requests](#13-api-requests-and-ai-models) ·
+[Packages](#14-packages-from-pip-and-npm) · [Native Python](#native-python) · [Real Python](#real-python) · [HTTP server](#native-http-server) · [Limits](#16-what-it-cannot-do-yet) · [Problems](#17-when-something-goes-wrong)
 
 ## 1. What ulf is
 
 You write Python, JavaScript, C, C# or Java in a `.ulf` file, or let an AI write it. You add rules as comments. ulf then:
 
 1. **proves** each rule for every allowed input, **shows an input that breaks it**, or says **"not proved"**
-2. turns the code into one native program
+2. builds a native program when supported. A Python-only module may also run parts in a Python process. Check the execution mode with `ulf check`.
 
 ![How ulf works: five languages become one typed core, which is proved and built](diagrams/architecture.png)
 
@@ -615,7 +615,7 @@ Complete example: [../examples/bill_ui.ulf](../examples/bill_ui.ulf).
 ### Native Python
 
 Use the ordinary `use python` header. Run `bin/ulf compare examples/native_python.ulf` for a small example.
-`--native` is accepted on check, run and build. The compiler at this stage refuses unsupported constructs.
+Use `--native` on check, run and build to refuse automatic Python fallback. Explicit pip imports can still require the separate package helper described in section 14.
 `--legacy-python` also checks whether the source fits the earlier native subset.
 
 - Functions may omit parameter and result annotations when direct calls in the same section or the body determine a unique type per version.
@@ -633,12 +633,65 @@ An open helper leaves safety of the whole program open. A proof of safety alone 
 The verifier proposes bounds on counters and running sums and checks the initial state and every loop step before using them.
 Native integers are signed 64-bit. Overflow stops execution where Python would keep going.
 
+### Real Python
+
+Use the same `use python` header. A single Python module that does not fit the native subset can run with CPython. Try [full_python.ulf](../examples/full_python.ulf).
+
+```sh
+bin/ulf check --json examples/full_python.ulf
+bin/ulf compare examples/full_python.ulf
+bin/ulf build examples/full_python.ulf -o mixed
+bin/ulf receipt mixed examples/full_python.ulf
+```
+
+Read the classification for each definition and the module code.
+
+| Classification | What it covers |
+|---|---|
+| `native, proved` | Blood code with a successful proof and termination check. With no result rule this establishes safety only. |
+| `native, not proved` | An unresolved native check or a compiled callback that can call Python. |
+| `real Python, not proved` | CPython runs this code. The report includes a reason. |
+
+The helper executes top-level statements in order in one namespace. Dynamic decorators, async functions, generators and shared state can stay there. Closed typed functions can run through a Blood library. A native callback can use live Python objects and call back into the module. For proof and effects reporting, Python and callbacks can reach everything. Keep rules on isolated, typed native calculations. A rejected contract or unsafe native route must be fixed.
+
+A mixed build is an executable Python archive with source and any native libraries. It needs a compatible local Python and access to its packages. Use `ulf add` for extras and keep `ulf_packages` beside the program or above it. Native calls check types and reject integers outside the signed 64-bit range. Python-only calculations can use larger integers. Calling an exported function before its native dependencies are bound, or after rebinding them, can fail. Wildcard imports, mixed-language fallback, cross-compilation, `--lib`, `--since` and `--trust-proofs` are outside this mode.
+
+`compare` runs both programs. Use test inputs without external side effects. It checks exit status and stdout, plus the final stderr line on failure for a mixed program. It does not prove equivalence.
+
+### Native HTTP server
+
+[api.ulf](../examples/api.ulf) uses FastAPI syntax. Build locally with Z3 and Blood’s cached `http` package. The native executable needs neither Python nor a FastAPI installation.
+
+```sh
+bin/ulf check --native examples/api.ulf
+bin/ulf build --native examples/api.ulf -o api
+./api
+```
+
+Or use `bin/ulf run --native examples/api.ulf`. The server prints its address and listens on `127.0.0.1:8000` by default. Try these requests in another terminal, then press Ctrl+C in the server terminal.
+
+```sh
+curl 'http://127.0.0.1:8000/items/7?q=red'
+curl -H 'Content-Type: application/json' -d '{"price":500,"off":10}' http://127.0.0.1:8000/discount
+```
+
+Handlers receive unknown request values. Check ranges, indexes, divisors and dictionary membership before use. A route cannot assume a `requires` clause. Put such a rule on a helper and guard the call, as the discount example does. Building requires a safety and termination proof for each route and its callees. Keep external effects and mutation of the request out of handlers. The proof covers the checked code. The HTTP parser, validation, response encoding, process supervision, memory and stack limits remain outside it.
+
+#### Differences from FastAPI
+
+- One module, one `app = FastAPI()`, synchronous `get`, `post`, `put` and `delete` handlers. The optional final `uvicorn.run(app, host=..., port=...)` selects a literal IPv4 address or `localhost` and a port from 1 to 65535. No ASGI lifecycle, generated OpenAPI or docs endpoints.
+- Match paths exactly, including trailing slashes. Each `{name}` fills a whole segment. Path values are required. Query values may have literal defaults. Both use `int`, `float`, `bool` or `str`. Repeated query keys use the last value.
+- One UTF-8 JSON body per route, decoded as JSON regardless of content type. Use plain dataclasses, `BaseModel` fields, nested models and lists. Unknown fields are ignored. Custom validators, aliases, model configuration and multiple body parameters are unsupported.
+- JSON responses support literal `status_code` and `HTTPException(status_code=..., detail=...)`. Use status codes 200–599 except 204, 205 and 304. There are no arbitrary response headers or cookies. An unknown path returns 404, a wrong method 405 with the first matching method in `Allow`, and validation failures 422 with a `detail` list. Numeric coercion is limited to signed 64-bit integers and finite floats. Invalid UTF-8 returns 400. Malformed JSON wording and positions may differ. Validation stops collecting further errors around 4 MiB.
+- One request at a time, one per connection. Blood limits headers to 8 KiB and 32 fields, and the body to 1 MiB. The client read deadline is 3 seconds. Slow clients can get 408. The parent allows 10 seconds per worker exchange and a 64 MiB reply. A worker failure is logged and can return 500. The parent starts a fresh worker up to five times per rolling minute, then returns 503 until a restart is allowed. Worker memory is lost on restart.
+- `Depends`, WebSockets, uploads, middleware, streaming, background tasks and HTTPS are outside the native subset. With `--native` these are refused. Without it, an unsupported app may require real FastAPI for the entire module, with no native proof. That path needs the actual packages. For a direct `app = FastAPI()` assignment without an explicit launch, the helper uses uvicorn on `127.0.0.1:8000`. Use `tests/server_tests.py` for HTTP comparisons.
+
 ## 16. What it cannot do yet
 
-- **No** packages for C, C# and Java, no `ulf remove`, no check for known security problems in packages, no database or web server of its own. Files, JSON and requests work. Only limited single inheritance and stable aliases are supported in Python.
+- **No** packages for C, C# and Java, no `ulf remove`, no check for known security problems in packages, no built-in database. Files, JSON and requests work. Only limited single inheritance and stable aliases are supported in Python.
 - **No** requests, JSON, windows, lambdas, streams, interfaces or enums in Java yet. Put a request or JSON into a Python, JavaScript or C# function in the same file, and call it from Java
 - **No** Windows, and no Intel Macs
-- Python and JavaScript whole numbers are 64-bit: the program stops when they overflow
+- Native Python and JavaScript whole numbers are 64-bit: the program stops when they overflow
 - A proof does not cover running out of memory, or mistakes in ulf, Z3, Blood or Clang
 
 What each language supports: [../skills/ulf/references/languages.md](../skills/ulf/references/languages.md).
@@ -663,7 +716,7 @@ How fast it is, and where C is faster: [../notes/speed.md](../notes/speed.md).
 | `ulf test FILE` | run the tests in a file, also with random inputs |
 | `ulf model FILE` | try every order of steps of a state machine (`--json`, `--strict`, `--states N`, `--seconds N`) |
 | `ulf compare FILE` | run it in the real language too, and compare what both print |
-| `ulf check FILE` | find mistakes, prove rules, show what each function touches (`--json`, `--since OLD`) |
+| `ulf check FILE` | find mistakes, prove rules, show what each function touches (`--json`, `--native`, `--since OLD`) |
 | `ulf debug FILE` | run, show changes, check rules |
 | `ulf build FILE -o APP` | make a program (`--lib` makes a library) |
 | `ulf build FILE -o APP --target linux-x64` | build for another computer; needs a linker and C library for it. `examples/smart-bill/linux` does it in Docker |

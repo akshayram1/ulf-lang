@@ -1,6 +1,7 @@
 """Files and JSON: what must be refused, how a program stops, and attempts to fool the prover."""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -126,7 +127,10 @@ def case(c):
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "a.ulf"), "w") as f:
             f.write(src)
-        code, out, err = run(d, "run", "a.ulf")
+        problem = fallback_cases.compare("io", name, src, d)
+        if problem:
+            return name, False, problem
+        code, out, err = run(d, "run", *fallback_cases.native(src, not name.startswith("stop")), "a.ulf")
         return name, code != 0 and want in out + err and (not name.startswith("stop") or out == before), out + err
 
 

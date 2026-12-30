@@ -112,12 +112,15 @@ def main():
         def check(label, code, want=None, refusal=False, python=sys.executable):
             nonlocal passed
             path.write_text("use python" + code, encoding="utf-8")
-            args = ["check", "--json"] if want or refusal else ["compare"]
+            args = ["check", "--native", "--json"] if want or refusal else ["compare"]
             r = subprocess.run([python, str(ULF), *args, str(path)], capture_output=True, text=True, timeout=40)
             ok = r.returncode == 0
             if want or refusal:
                 result = json.loads(r.stdout)
                 if refusal:
+                    if label == "inherited default":
+                        # CPython raises at class creation when a required field follows a default.
+                        subprocess.run([python, str(ULF), "compare", str(path)], check=True, capture_output=True)
                     ok = r.returncode == 1 and any(p["line"] > 1 for p in result["problems"])
                 else:
                     name, status = want

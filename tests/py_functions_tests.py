@@ -181,10 +181,10 @@ def check(path, group, case):
     path.write_text("use python\n" + src)
     if group is SAME:
         expect = subprocess.run([sys.executable, "-c", src], capture_output=True, timeout=8, check=True)
-        got = subprocess.run([ULF, "run", str(path)], capture_output=True, timeout=30)
+        got = subprocess.run([ULF, "run", "--native", str(path)], capture_output=True, timeout=30)
         assert not got.returncode and got.stdout == expect.stdout, (expect.stdout, got.stdout, got.stderr)
         return
-    got = subprocess.run([ULF, "check", "--json", str(path)], capture_output=True, text=True, timeout=30)
+    got = subprocess.run([ULF, "check", "--native", "--json", str(path)], capture_output=True, text=True, timeout=30)
     data = json.loads(got.stdout)
     if group is PROOFS:
         states = {f["name"]: f["status"] for f in data["functions"]}
@@ -192,6 +192,8 @@ def check(path, group, case):
         if case[1] == "proved":
             assert got.returncode == 0 and all(status == "proved" for status in states.values()), data
     else:
+        compared = subprocess.run([ULF, "compare", str(path)], capture_output=True, timeout=40)
+        assert compared.returncode == 0, (compared.stdout, compared.stderr)
         assert got.returncode and any(p["line"] and p["severity"] == "error" for p in data["problems"]), data
 
 

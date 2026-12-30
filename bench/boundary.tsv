@@ -1,0 +1,4 @@
+path	calls_per_round	rounds	median_ns_per_iteration	median_extra_ns_per_call
+real->native	10000	5	4951.7	4914.0
+native->real	10000	5	163.0	44.9
+native->real->native	10000	5	5295.9	5171.7

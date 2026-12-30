@@ -1,6 +1,7 @@
 """What a function touches: every kind of effect in every language, many attempts to hide one, and the 'touches' rule."""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -154,6 +155,10 @@ def rules(case):
             info = look(put(d, src))
             if not info["ok"] or info["touches"][0]["touches"] != ["parameters"]:
                 return "rule: " + name, False, str(info)
+        problem = fallback_cases.compare("touch", name, src, d)
+        if problem:
+            return name, False, problem
+        flags = flags or fallback_cases.native(src, name in ("__post_init__", "default value"))
         got = ulf("check", put(d, src), *flags)
         return "rule: " + name, got[0] == code and all(t in got[1] for t in texts) and "Traceback" not in got[1], str(got)
 

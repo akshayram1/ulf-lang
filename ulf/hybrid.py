@@ -23,7 +23,7 @@ from . import cli, full_bridge, receipt
 from .cache import sha
 from .library import Library, EXT, calls
 from .netlib import SECRET
-from .packages import ready
+from .packages import ready, tool
 from .pkglib import command, missing
 from .tree import UlfError, CONTRACT, lost_rule, TOUCHES, touch_words
 
@@ -93,7 +93,7 @@ class Plan:
             compile(tree,"<ulf>","exec")
             check_names(self.code,tree)
         except (SyntaxError,ValueError) as e:
-            if re.search(r"^use\s+(js|javascript|c|cs|csharp)\b",src,re.M):
+            if re.search(r"^use\s+(js|javascript|c|cs|csharp|java)\b",src,re.M):
                 raise UlfError("cannot link a REAL Python section to another language; provide native typed functions",reason.line or 1,"unsupported")
             raise UlfError(getattr(e,"msg",str(e)),getattr(e,"lineno",None) or 1,"syntax")
         self.hook="_ulf_native_bind"
@@ -104,6 +104,7 @@ class Plan:
         self.entries=[]
         self.bindings={}
         self.bridge=[]
+        self.managed = os.environ.get("ULF_PARSER_UPGRADE") == "1"
         self.serve = ""
         if server and not any(isinstance(n,ast.Call) and ast.unparse(n.func) in ("run","uvicorn.run")
                               for n in ast.walk(tree)):
@@ -122,6 +123,8 @@ class Plan:
                 why="Python owns class identity and initialization" if isinstance(f,ast.ClassDef) else "async scheduling requires Python"
             elif f.decorator_list or f.args.vararg or f.args.kwarg or f.args.kwonlyargs or f.args.posonlyargs:
                 why="dynamic signature or decorator; use a direct typed function"
+            elif sum(other.name==f.name for other in defs)>1:
+                why="the definition is replaced during module execution"
             elif any(not t for t in annotations(f)):
                 # Only body constraints are independent of the order of dynamic calls.
                 from .py_infer import Infer, plain, annotation
@@ -135,8 +138,6 @@ class Plan:
             elif any(isinstance(n,(ast.Yield,ast.YieldFrom,ast.Global,ast.Nonlocal,ast.Lambda,ast.AsyncFunctionDef)) or
                      isinstance(n,ast.FunctionDef) and n is not f for n in ast.walk(f)):
                 why="generator, nested scope or shared state requires Python"
-            elif sum(other.name==f.name for other in defs)>1:
-                why="the definition is replaced during module execution"
             elif any(isinstance(n,ast.Constant) and type(n.value) is int and not -(1<<63)<=n.value<(1<<63) for n in ast.walk(f)):
                 why="unbounded Python integer"
             if why:
@@ -163,6 +164,15 @@ class Plan:
                     core=functions[k]
                     if core.reach or core.throws or core.changes:
                         raise UlfError("side effects, exceptions or mutable arguments need live Python objects",f.lineno,"unsupported")
+                    # Collection lowering uses private records. Only scalar tuple
+                    # returns have a lossless adapter in the helper.
+                    if not f.returns and "ulf_collection_" in core.ret:
+                        raise UlfError("write the tuple result type at this boundary",f.lineno,"unsupported")
+                    if any("tuple[" in t or "set[" in t for t in annotations(f)) or (
+                            f.returns and "set[" in ast.unparse(f.returns)):
+                        raise UlfError("this collection needs its original Python representation",f.lineno,"unsupported")
+                    if not rules[f] and f.returns and ast.unparse(f.returns).startswith(("list[","dict[")):
+                        raise UlfError("preserve the identity of returned objects",f.lineno,"unsupported")
                     if not rules[f] and any(isinstance(n,(ast.FloorDiv,ast.Div,ast.Mod,ast.Subscript))
                                             for stmt in f.body for n in ast.walk(stmt)):
                         raise UlfError("preserve the Python exception type and line",f.lineno,"unsupported")
@@ -194,11 +204,15 @@ class Plan:
                             for n in ast.walk(f))
                 # Never bind two definitions with the same name to one native entry.
                 unique = sum(g.name == f.name for g in defs) == 1
-                if (unique and (dynamic or "identity" in why or "exception type" in why or "mutable arguments" in why
+                known = {"str","int","bool","float","object","None","Any","typing.Any","dict","list"}
+                known.update(g.name for g in defs if isinstance(g,ast.ClassDef))
+                supported = all(t.split("[")[0] in known for t in annotations(f) + [ast.unparse(f.returns)])
+                if (unique and supported and (dynamic or "identity" in why or "exception type" in why or "mutable arguments" in why
                                 or any(t in {g.name for g in defs if isinstance(g,ast.ClassDef)} for t in annotations(f)))
                         and not f.decorator_list and not f.args.defaults and why != "unbounded Python integer"
                         and not full_bridge.supports(f)):
                     backend="bridge"
+                    why="native callback using live Python objects"
             if backend!="real":
                 binding=dict(backend=backend,line=f.lineno,types=annotations(f),result=ast.unparse(f.returns).replace(" ","") if f.returns else "",needs=[])
                 if backend=="bridge":
@@ -209,7 +223,7 @@ class Plan:
                 self.bindings[f.name]=binding
             self.entries.append(dict(name=f.name,line=f.lineno,kind="class" if isinstance(f,ast.ClassDef) else "function",backend=backend,reason=why))
         top=[n for n in tree.body if n not in defs]
-        if top or not self.entries:
+        if top or not any(e["backend"]=="real" for e in self.entries):
             line=reason.line if any(n.lineno<=reason.line<=n.end_lineno for n in top) else top[0].lineno if top else 1
             self.entries.append(dict(name="main code",line=line,kind="main",backend="real",reason=reason.msg+"; preserve module order and shared state"))
 
@@ -229,7 +243,7 @@ class Plan:
                     z.write(path,path.name)
                     z.writestr("native.py",self.library.python(*self.library.tables(lines),"program.ulf"))
                 z.writestr("source.py",self.code)
-                z.writestr("app.json",json.dumps(dict(bindings=self.bindings,hook=self.hook,serve=self.serve)))
+                z.writestr("app.json",json.dumps(dict(bindings=self.bindings,hook=self.hook,serve=self.serve,managed=self.managed)))
                 z.writestr("__main__.py",host)
         output.chmod(0o755)
         return output
@@ -241,13 +255,26 @@ def execute(a,path,src,reason,server=False):
         raise reason
     if reason.code in ("secret","rule","contract","touches","file","setup","internal","route_unsafe"):
         raise reason
+    if getattr(a,"functions",None) or getattr(a,"allow_recursion",False):
+        raise UlfError("--functions and --allow-recursion go with --lib",1,"setup")
     if getattr(a,"target",None) or getattr(a,"trust_proofs",False):
         raise UlfError("a mixed program needs the local Python runtime and checked native calls",reason.line,"unsupported")
     folder=os.path.dirname(os.path.abspath(path))
     if reason.code=="import" and not server and "import *" not in reason.msg and "name what you need" not in reason.msg:
         raise reason
     cli.loaded[path]=src
-    plan=Plan(src,reason,server)
+    try:
+        plan=Plan(src,reason,server)
+    except UlfError as err:
+        # The native reader on 3.9 knows a few match patterns. Let an
+        # installed newer interpreter handle the rest, without installing it.
+        if (err.code == "syntax" and sys.version_info < (3,10)
+                and re.search(r"^[ \t]*match\s",src,re.M)
+                and os.path.isfile(tool("python")) and not os.environ.get("ULF_PARSER_UPGRADE")):
+            compiler=Path(__file__).resolve().parents[1]/"bin"/"ulf"
+            env=dict(os.environ, ULF_PARSER_UPGRADE="1", ULF_PYTHON=tool("python"))
+            return subprocess.run([tool("python"),"-B",str(compiler),*a.invocation],env=env).returncode
+        raise
     if server and missing("python",["fastapi"],folder):
         raise UlfError("this whole app needs real FastAPI. Run: ulf add fastapi",reason.line,"import")
     if a.command=="check":
@@ -276,6 +303,12 @@ def execute(a,path,src,reason,server=False):
         print(f"note: {what} in real Python: slower, and not proved (see: ulf check {path})",file=sys.stderr)
     own=ready(folder,"python")
     py=command("python",bool(own))
+    if own:
+        # Match the package helper. Project packages take precedence over
+        # ambient user packages and must run under their own interpreter.
+        options=["-s"]
+    else:
+        options=[]
     with tempfile.TemporaryDirectory(prefix="ulf-mixed-") as d:
         app=plan.package(d)
         if a.command=="build":
@@ -292,18 +325,28 @@ def execute(a,path,src,reason,server=False):
             print(f"built {out}  (what was proved: {note})")
             return 0
         env=dict(os.environ,ULF_SOURCE_PATH=path,ULF_PACKAGES=folder,ULF_HELPER_STARTED="1")
+        if own:
+            env.pop("PYTHONPATH",None)
+            env.pop("PYTHONHOME",None)
         if a.command=="run":
-            return subprocess.run([py,str(app),*a.args],env=env).returncode
+            try:
+                return subprocess.run([py,*options,str(app),*a.args],env=env).returncode
+            except KeyboardInterrupt:
+                return 130
+            except OSError as e:
+                raise UlfError(f"cannot start real Python ({e}). Run: ulf add python",1,"setup")
         if server:
             raise UlfError("compare a server with tests/server_tests.py",1,"unsupported")
         if not a.twice and re.search(r"\b(?:requests|httpx|urllib|socket|aiohttp)\b",src):
             raise UlfError("compare runs twice, add --twice to send requests twice",1,"setup")
         given=Path(a.input).read_bytes() if a.input else b""
         env.setdefault("PYTHONHASHSEED","42")
-        got=subprocess.run([py,str(app),*a.args],env=env,input=given,capture_output=True)
+        got=subprocess.run([py,*options,str(app),*a.args],env=env,input=given,capture_output=True)
         ref=Path(d)/"original.py"
-        ref.write_text("import sys, os\nsys.argv[0]="+repr(path)+"\nsys.path[0:1]="+repr([folder]+([own] if own else []))+"\nexec(compile("+repr(plan.code)+",sys.argv[0],'exec'),{'__name__':'__main__','__file__':sys.argv[0]})")
-        want=subprocess.run([py,str(ref),*a.args],input=given,capture_output=True,env=env)
+        ref.write_text("import sys, types\nsys.argv[0]="+repr(path)+"\nsys.path[0:1]="+repr([folder]+([own] if own else []))+
+                       "\napp = sys.modules['__main__'] = types.ModuleType('__main__')\napp.__file__ = sys.argv[0]"+
+                       "\nexec(compile("+repr(plan.code)+",sys.argv[0],'exec'),vars(app))")
+        want=subprocess.run([py,*options,str(ref),*a.args],input=given,capture_output=True,env=env)
         def answer(r):
             return (r.returncode,r.stdout,r.stderr.splitlines()[-1:] if r.returncode else [])
         if answer(got)==answer(want):

@@ -296,7 +296,7 @@ def one(job):
             text = program(lang, funcs, inner)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(use + text)
-            b = subprocess.run([sys.executable, ULF, "build", path, "-o", exe], capture_output=True, text=True)
+            b = subprocess.run([sys.executable, ULF, "build", "--native", path, "-o", exe], capture_output=True, text=True)
             if b.returncode == 0:
                 break
             for why in re.findall(r"error: (.*)", b.stdout + b.stderr):
@@ -307,6 +307,17 @@ def one(job):
             bad = {i for n in lines for i, at, size in starts if at <= n < at + size}
             if not bad:
                 return count, [f"seed {seed} {lang}: ulf cannot build it\n{b.stdout[:600]}{b.stderr[:900]}"]
+            # The safety experiment only applies to the native subset. Check a
+            # refused function with the original whole module before removing it.
+            if lang == "python":
+                inputs = os.path.join(d, "inputs")
+                for i in sorted(bad):
+                    with open(inputs, "w") as inp:
+                        inp.write(f"{i}\n{INPUTS[0]}\n")
+                    run = subprocess.run([sys.executable, ULF, "compare", path, "--input", inputs],
+                                         capture_output=True, text=True, timeout=60)
+                    if run.returncode:
+                        wrong.append(f"seed {seed} python f{i} fallback: {run.stdout} {run.stderr}")
             for i in bad:
                 count["functions refused"] += 1
                 del funcs[i]
@@ -353,7 +364,7 @@ def one(job):
         rules = {i: (f"{mark} ensures: a != {seen[i][0]} or result != {seen[i][1]}\n" if lang == "python" else f"{mark} ensures: a != {seen[i][0]} || result != {seen[i][1]}\n") if i in seen else "" for i in funcs}
         with open(path, "w", encoding="utf-8") as f:
             f.write(use + program(lang, {i: rules[i] + s for i, s in funcs.items()}, inner))
-        p = subprocess.run([sys.executable, ULF, "check", "--json", "--no-cache", path], capture_output=True, text=True)
+        p = subprocess.run([sys.executable, ULF, "check", "--native", "--json", "--no-cache", path], capture_output=True, text=True)
         try:
             info = json.loads(p.stdout)
             assert info["proofs_ran"]

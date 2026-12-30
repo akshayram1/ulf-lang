@@ -1,6 +1,7 @@
 """Arguments of a program and ending it early: the same as real Python, Node, clang and .NET, what must be refused, and attempts to fool the prover."""
 import json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -165,7 +166,11 @@ def stop(c):
     name, src, args, want, before = (*c, "")[:5]
     with tempfile.TemporaryDirectory() as d:
         write(d, src)
-        code, out, err = run(d, "run", "a.ulf", "--", *args)
+        problem = fallback_cases.compare("args", name, src, d, args)
+        if problem:
+            return name, False, problem
+        flags = fallback_cases.native(src, name in fallback_cases.SAFE["args"] or name in ("change an item", "replace", "rule", "exit with a float"))
+        code, out, err = run(d, "run", *flags, "a.ulf", "--", *args)
         return "stop: " + name, code != 0 and want in err and out == before, out + err
 
 

@@ -2,6 +2,7 @@
 attempts to fool the prover. Uses the two awkward packages in tests/pkgs, and numpy if this computer has it. python3 tests/pkg_tests.py [part of a name]"""
 import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF, PKGS = os.path.join(HERE, "..", "bin", "ulf"), os.path.join(HERE, "pkgs")
@@ -278,6 +279,10 @@ def case(c):
             same = run(d, "compare", "main.ulf")
             if same[0]:
                 return c[0], False, str(same)
+        problem = fallback_cases.compare("pkg", c[0], c[1], d)
+        if problem:
+            return c[0], False, problem
+        flags = flags or fallback_cases.native(c[1], c[2] == 1)
         r = run(d, "run", *flags, "main.ulf")
         return c[0], r[0] == c[2] and c[3] in r[1] + r[2] and "bug in ulf" not in r[2], str(r)
 

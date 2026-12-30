@@ -2,6 +2,7 @@
 and attempts to fool the prover. python3 tests/error_tests.py [part of a name]"""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+import fallback_cases
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ULF = os.path.join(HERE, "..", "bin", "ulf")
@@ -254,7 +255,10 @@ def same(c):
 
 def case(c):
     name, src, want, before = (*c, "")[:4]
-    code, out, err = with_file(src, "run")
+    problem = fallback_cases.compare("error", name, src)
+    if problem:
+        return name, False, problem
+    code, out, err = with_file(src, "run", *fallback_cases.native(src, not name.startswith("stop")))
     return name, code != 0 and want in out + err and "internal" not in err and "Traceback" not in err and (not name.startswith("stop") or out == before), out + err
 
 

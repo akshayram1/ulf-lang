@@ -32,7 +32,7 @@ def prepare():
     # Rebuild both revisions from source, without a checkout in the user's tree.
     with tempfile.TemporaryDirectory() as d:
         base = Path(d)
-        revision = "7c62293"
+        revision = sys.argv[1] if len(sys.argv) > 1 else "f4626d8"
         files = subprocess.check_output(["git","ls-tree","-r","--name-only",revision,"ulf","bin"], cwd=ROOT, text=True)
         for name in files.splitlines():
             (base / name).parent.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,6 @@
 """Entry point packaged with mixed Python programs. No compiler import at runtime."""
 import ast
+import dataclasses
 import functools
 import inspect
 import json
@@ -12,7 +13,7 @@ import types
 import zipfile
 
 
-def checked(value, kind, label, env):
+def checked(value, kind, label, env, seen=None):
     if type(value) is int and not -(1 << 63) <= value < (1 << 63):
         raise OverflowError(f"{label}: integer outside signed 64-bit native range")
     if kind in ("object", "Any", "typing.Any", ""):
@@ -22,19 +23,35 @@ def checked(value, kind, label, env):
     if kind.startswith("Optional["):
         return None if value is None else checked(value, kind[9:-1], label, env)
     simple = {"int": int, "float": float, "str": str, "bool": bool, "None": type(None),
-              "dict": dict, "list": list}
+              "dict": dict, "list": list, "tuple": tuple}
     base = kind.split("[")[0]
     expected = simple.get(base, env.get(base))
     if not isinstance(expected, type) or type(value) is not expected:
         raise TypeError(f"{label}: expected {kind}, got {type(value).__name__}")
+    if base == "tuple" and "[" in kind:
+        fields = kind[6:-1].split(",")
+        if len(fields) != len(value):
+            raise TypeError(f"{label}: expected {kind}")
+        for i,(item,part) in enumerate(zip(value,fields)):
+            checked(item,part,f"{label}[{i}]",env,seen)
+    if dataclasses.is_dataclass(expected):
+        seen = set() if seen is None else seen
+        if id(value) in seen:
+            return
+        seen.add(id(value))
+        for field in dataclasses.fields(expected):
+            annotation = field.type
+            t = annotation.__name__ if isinstance(annotation,type) else str(annotation).replace(" ","")
+            if t in simple or t.startswith(("list[","dict[")):
+                checked(getattr(value,field.name),t,label+"."+field.name,env,seen)
     if base == "list" and "[" in kind:
         for i, item in enumerate(value):
-            checked(item, kind[5:-1], f"{label}[{i}]", env)
+            checked(item, kind[5:-1], f"{label}[{i}]", env, seen)
     if base == "dict" and "[" in kind:
         kt, vt = kind[5:-1].split(",", 1)
         for key, item in value.items():
             checked(key, kt, label+" key", env)
-            checked(item, vt, label+" value", env)
+            checked(item, vt, label+" value", env, seen)
 
 
 def bind(fn, entry, target, env, linked):
@@ -52,6 +69,8 @@ def bind(fn, entry, target, env, linked):
             if key not in linked or env.get(key) is not linked[key]:
                 raise RuntimeError(f"{label}: native dependency '{key}' was rebound or not yet defined")
         result=target(*values)
+        if entry["backend"]=="blood" and entry["result"].startswith("tuple[") and dataclasses.is_dataclass(result):
+            result=dataclasses.astuple(result)
         checked(result,entry["result"],label+" result",env)
         return result
 
@@ -69,7 +88,7 @@ def start():
         packages=next((p/"ulf_packages/python" for p in [home,*home.parents] if (p/"ulf_packages/python").is_dir()),None)
         own=Path(os.environ.get("ULF_HOME",Path.home()/".ulf"))/"tools/python/bin/python3"
         if not os.environ.pop("ULF_HELPER_STARTED",None):
-            python=os.environ.get("ULF_PYTHON") or (str(own) if packages else sys.executable)
+            python=os.environ.get("ULF_PYTHON") or (str(own) if packages or meta["managed"] else sys.executable)
             if python != sys.executable:
                 os.execvpe(python,[python,str(path),*sys.argv[1:]],dict(os.environ,ULF_HELPER_STARTED="1",ULF_SOURCE_PATH=script))
         sys.argv[0]=script
