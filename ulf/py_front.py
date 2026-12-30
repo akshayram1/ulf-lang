@@ -22,6 +22,12 @@ TYPE_LINE = re.compile(r"type(\s+\w+\s*)=(?!=)")
 
 def py_tree(src):
     """ast.parse, but 'type Month = int' (Python 3.12) is read as 'Month: TypeAlias = int' in every version."""
+    if "FastAPI" in src:
+        from .server import active
+        module = active.get()
+        if module and module.code == src:
+            from copy import deepcopy
+            return deepcopy(module.module)
     lines = src.split("\n")
     while True:
         try:

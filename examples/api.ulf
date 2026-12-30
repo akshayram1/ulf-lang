@@ -1,0 +1,25 @@
+use python
+from dataclasses import dataclass
+from fastapi import FastAPI, HTTPException
+
+app = FastAPI()
+
+@dataclass
+class Order:
+    price: int
+    off: int
+
+# requires: price >= 0 and price <= 1000000 and off >= 0 and off <= 100
+# ensures: result >= 0 and result <= price
+def discount(price: int, off: int) -> int:
+    return price - price * off // 100
+
+@app.post("/discount")
+def make_discount(order: Order) -> dict[str, int]:
+    if order.price < 0 or order.price > 1000000 or order.off < 0 or order.off > 100:
+        raise HTTPException(status_code=400, detail="bad value")
+    return {"total": discount(order.price, order.off)}
+
+@app.get("/items/{item_id}")
+def item(item_id: int, q: str = "") -> dict[str, str]:
+    return {"id": str(item_id), "q": q}

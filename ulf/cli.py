@@ -76,7 +76,9 @@ loaded = {}  # what was read last, so an error can show the right line
 def load(path, raw=False):
     """A .ulf file with every file it uses, as one text; with raw, also the bytes that a receipt vouches for."""
     from .front import MARK, project
-    src = loaded[path] = project(path, read)
+    from .server import active
+    plan = active.get()
+    src = loaded[path] = plan.src if plan and path == plan.path else project(path, read)
     if not raw:
         return src
     return src, src.encode() if MARK in src else read(path, raw=True)[1]
@@ -317,6 +319,13 @@ def cmd_check(a):
                 found.append(dict(line=0, severity="warning", code="setup", message="rules were not proved: Z3 is missing. Run: ulf add z3"))
     except UlfError as e:
         found += [dict(line=x.line, severity="error", code=x.code, message=x.msg) for x in getattr(e, "errors", [e])]
+    if getattr(a,"server",None) and not found and not a.types_only:
+        route_issues=list(a.server.problems(program,results))
+        found += route_issues
+        for problem in route_issues:
+            for r in results:
+                if r["name"] == problem["function"] and not r["items"]:
+                    r["weak"] = ["route safety"]
     if a.since:
         from .rules import added, changes
         before = load(a.since)
@@ -360,7 +369,7 @@ def cmd_check(a):
         if f["code"].startswith("may_stop_") and f.get("hint"):
             print("  hint: " + f["hint"], file=sys.stderr)
     for r in results:
-        if not r["items"]:
+        if not r["items"] and "route safety" not in r["weak"]:
             what = "main code" if r["top"] else shown(r["name"])
             note = f" (as long as {', '.join(shown(n) for n in r['weak'])} is right)" if r["weak"] else ""
             note += "" if r["ends"] else " (not proved: that it ever ends)"
@@ -403,6 +412,15 @@ def guard(a, src, rules, cache, always=False, program=None):
 
 def prepare(a, src, cache, d, lib=None, lib_key=None):
     """(program, line map, lines of removed checks, proof results). Rules are always settled first, cached program or not."""
+    if getattr(a,"server",None):
+        program = typed(src)
+        if a.trust_proofs or getattr(a, "target", None):
+            raise UlfError("build a native server locally with all runtime checks", 1, "setup")
+        proofs = a.server.verify(a,program)
+        exe = os.path.join(d,"app")
+        a.server.build(a,program,exe)
+        a.empty = False
+        return exe, {}, [], proofs
     debug = a.command == "debug"
     trust = not debug and a.trust_proofs
     if trust and a.no_verify:
@@ -674,6 +692,14 @@ def cmd_run(a):
         exe, lines, *_ = prepare(a, src, open_cache(a), d)
         if a.empty:
             print(f"{a.file}: note: this file only has functions and no main code, so nothing was run", file=sys.stderr)
+        if getattr(a,"server",None):
+            with subprocess.Popen([exe, *a.args]) as child:
+                try:
+                    return child.wait()
+                except KeyboardInterrupt:
+                    import signal
+                    child.send_signal(signal.SIGINT)
+                    return child.wait()
         return run_exe(exe, lines, src, a.file, args=a.args)[0]
 
 
@@ -971,6 +997,22 @@ def main(argv=None):
         print(HELP)
         return 0
     try:
+        if a.command in ("check", "run", "build", "receipt"):
+            path = a.source if a.command == "receipt" else a.file
+            raw = read(path)
+            if "FastAPI" in raw:
+                from . import server
+                if server.candidate(raw):
+                    loaded[path] = raw
+                    a.server = server.Plan(raw)
+                    a.server.path = path
+                    if getattr(a,"lib",False) or getattr(a,"since",None):
+                        raise UlfError("server modules cannot be libraries or --since baselines",1,"unsupported")
+                    token = server.active.set(a.server)
+                    try:
+                        return a.fn(a)
+                    finally:
+                        server.active.reset(token)
         if getattr(a, "legacy_python", False):
             from .py_native import legacy
             token = legacy.set(True)
@@ -987,6 +1029,10 @@ def main(argv=None):
         elif not src and path.endswith(".ulf") and os.path.isfile(path):
             with open(path, encoding="utf-8", errors="replace") as f:
                 src = f.read()
+        if a.command == "check" and a.json:
+            problems = [dict(code=x.code, line=x.line, message=x.msg, severity="error") for x in getattr(e,"errors",[e])]
+            print(json.dumps(dict(file=a.file,ok=False,all_proved=False,proofs_ran=False,problems=problems,functions=[],touches=[],notes=[])))
+            return 1
         for x in getattr(e, "errors", [e]):
             say(path, src, x.line, "error: " + x.msg)
         return 1
