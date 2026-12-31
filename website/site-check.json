@@ -6,7 +6,7 @@
   "rules_compared": false,
   "problems": [
     {
-      "line": 630,
+      "line": 644,
       "severity": "warning",
       "code": "may_stop_unproven",
       "function": "main code",
@@ -97,7 +97,7 @@
     },
     {
       "name": "hero",
-      "line": 162,
+      "line": 176,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -106,7 +106,7 @@
     },
     {
       "name": "heading",
-      "line": 217,
+      "line": 231,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -115,7 +115,7 @@
     },
     {
       "name": "playground",
-      "line": 220,
+      "line": 234,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -124,7 +124,7 @@
     },
     {
       "name": "video",
-      "line": 250,
+      "line": 264,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -133,7 +133,7 @@
     },
     {
       "name": "benchmark",
-      "line": 270,
+      "line": 284,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -142,7 +142,7 @@
     },
     {
       "name": "verification",
-      "line": 288,
+      "line": 302,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -151,7 +151,7 @@
     },
     {
       "name": "apps",
-      "line": 361,
+      "line": 375,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -160,7 +160,7 @@
     },
     {
       "name": "more_python",
-      "line": 417,
+      "line": 431,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -169,7 +169,7 @@
     },
     {
       "name": "toolkit",
-      "line": 468,
+      "line": 482,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -178,7 +178,7 @@
     },
     {
       "name": "tic_tac_toe",
-      "line": 501,
+      "line": 515,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -187,7 +187,7 @@
     },
     {
       "name": "guide",
-      "line": 516,
+      "line": 530,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -196,7 +196,7 @@
     },
     {
       "name": "footer",
-      "line": 583,
+      "line": 597,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -205,7 +205,7 @@
     },
     {
       "name": "page",
-      "line": 627,
+      "line": 641,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -272,98 +272,98 @@
     },
     {
       "name": "hero",
-      "line": 162,
+      "line": 176,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "heading",
-      "line": 217,
+      "line": 231,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "playground",
-      "line": 220,
+      "line": 234,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "video",
-      "line": 250,
+      "line": 264,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "benchmark",
-      "line": 270,
+      "line": 284,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "verification",
-      "line": 288,
+      "line": 302,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "apps",
-      "line": 361,
+      "line": 375,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "more_python",
-      "line": 417,
+      "line": 431,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "toolkit",
-      "line": 468,
+      "line": 482,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "tic_tac_toe",
-      "line": 501,
+      "line": 515,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "guide",
-      "line": 516,
+      "line": 530,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "footer",
-      "line": 583,
+      "line": 597,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "page",
-      "line": 627,
+      "line": 641,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "main code",
-      "line": 630,
+      "line": 644,
       "touches": [
         "arguments",
         "print"
@@ -372,13 +372,13 @@
       "why": {
         "arguments": [
           {
-            "line": 630,
+            "line": 644,
             "in": "main code"
           }
         ],
         "print": [
           {
-            "line": 630,
+            "line": 644,
             "in": "main code"
           }
         ]

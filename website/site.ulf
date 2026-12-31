@@ -131,7 +131,21 @@ try {{
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css{css}">
 <script type="application/json" id="demo-data" data-panels="{panels}">{data}</script>
-<script type="module" src="app.js{js}"></script>
+<script>
+// Hold a click on a code link until app.js is ready to show the popup.
+function holdCode(event) {{
+  const link = event.target.closest('a[href$=".ulf"]')
+  if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  holdCode.link = link
+}}
+function releaseCode() {{
+  document.removeEventListener('click', holdCode)
+  holdCode.link?.click()
+}}
+document.addEventListener('click', holdCode)
+</script>
+<script type="module" src="app.js{js}" onerror="releaseCode()"></script>
 </head>
 <body id="top">
 <header>

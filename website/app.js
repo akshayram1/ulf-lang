@@ -61,6 +61,7 @@ codeDialog.onclick = event => {
       event.clientY < box.top || event.clientY > box.bottom)) codeDialog.close()
 }
 copyButton($('copy-code'), $('code-text'))
+window.releaseCode?.()
 
 // Copy a <pre>. If the browser refuses, select the text so that Ctrl+C works.
 function copyButton(button, pre) {
