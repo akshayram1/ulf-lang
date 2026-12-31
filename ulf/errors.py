@@ -54,6 +54,8 @@ RAISES.update({
              "csharp": ("InvalidOperationException", "FormatException", "TaskCanceledException", "HttpRequestException")},
     "httptext": {"csharp": ("InvalidOperationException", "FormatException", "TaskCanceledException", "HttpRequestException")},
     "body": {"python": ("IncompleteRead", "TimeoutError", "UnicodeDecodeError"), "js": ("TypeError", "TimeoutError")}, "nok": {"csharp": ("HttpRequestException",)}})
+RAISES.update({f"m_{n}": {"python": ("ValueError",)} for n in ("sin", "cos", "tan", "atan", "exp", "log", "log2", "log10", "logb", "pow")})
+RAISES.update({"now": {}, "tick": {}})
 RAISES.update(httpask=RAISES["http"], httpgot=RAISES["http"], httptextgot=RAISES["httptext"])
 RAISES.update({fn: FILE for fn in ("ftext", "flines", "fwrite", "fappend", "fputlines", "fremove", "fremoved", "fopen", "hread", "hline", "hlines")})
 

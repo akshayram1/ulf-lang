@@ -26,7 +26,7 @@ KNOWN = {lang: [k for k in KINDS[lang] if k not in PK_NEVER[lang]] for lang in (
 RAISES["pkg"] = {lang: tuple(ks) for lang, ks in KNOWN.items()}
 BUILTINS = ("sum", "round", "min", "max", "sorted", "abs", "any", "all", "list", "tuple", "dict", "set", "len", "int", "float", "bool", "str", "divmod", "pow", "range", "enumerate", "zip",
             "reversed", "type", "isinstance", "repr", "hash", "complex", "slice", "bytes", "getattr", "hasattr", "iter", "next")
-PKG_PACKAGE = 'ffi: Ffi { symbols: [%s], common: Link { c_sources: [%s], c_flags: ["-O2"] }, linux: Link { libs: ["dl"] } }'
+PKG_PACKAGE = 'ffi: Ffi { symbols: [%s], common: Link { c_sources: [%s], c_flags: ["-O2"] }, linux: Link { libs: ["dl", "m"] } }'
 
 
 def near(name):

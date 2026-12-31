@@ -9,6 +9,7 @@ from .argslib import no_handler, untouched
 from .errors import RAISES, Flow, Kinds, Settle, used
 from .fits import Fits, about, erase, seen
 from .iolib import FILES, ODD
+from .syslib import HASHES, SYS
 from .netlib import CLIENT, NETS, STILL, NetTypes
 from .pkglib import JS, PKGS, PY, PkgTypes, inside_only
 from .textlib import CODE, INPUT, TEXT
@@ -1744,7 +1745,18 @@ class Lower(JavaTypes, PkgTypes, NetTypes, Together, Fits):
 
     def e_jobj(self, e, want): self.no("this here", e.line)
 
+    def e_pyfn(self, e, want):
+        args = [self.expr(a, None) for a in e.args]
+        if e.fn not in HASHES:
+            args = [self.num(a) for a in e.args]
+            if any(a.ty != "i64" for a in args):
+                self.bad(f"math.{e.fn} needs whole numbers", e.line)
+        return X("pyfn", "str" if e.fn in HASHES else "i64", *args, fn=e.fn, line=e.line)
+
     def e_input(self, e, want):
+        if e.fn in SYS:
+            args = [self.conv(x, "f64") if x.ty != "f64" else x for x in (self.num(a) for a in e.args)]
+            return X("input", "f64", *args, fn=e.fn, lang=CODE[self.lang], line=e.line, why=None, throws=self.raises(e.fn))
         if e.fn in NETS or e.fn in ("send", "fetch", "netmake", "read"):
             return self.net_input(e, want)
         if e.fn in FILES or e.fn in UIS:

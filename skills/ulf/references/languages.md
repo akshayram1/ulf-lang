@@ -34,7 +34,12 @@ Functions, recursion, `if`, `while`, `for`, `break`, `continue`, choosing (`a if
 ## Python
 
 `range` with a plain step, `for x in ...` over a list or text, `len`, `append`, `[v] * n`, negative positions, `//`, `%`, `**` (whole numbers), `& | ^ ~ << >>`,
-f-strings without format options, `abs`, `min`/`max` of two, `int()`, `float()`, `str()`, `math.sqrt/floor/ceil/trunc/pi`.
+f-strings without format options, `abs`, `min`/`max` of two, `int()`, `float()`, `str()`.
+- `math`: `sqrt floor ceil trunc fabs sin cos tan atan exp log log2 log10 pow gcd factorial isqrt pi e tau`. `gcd` takes two numbers. `factorial` goes up to 20. `sin`, `log` and the like come from the system's C library; a `requires` or `ensures` cannot call them.
+- `time`: `sleep`, `time`, `perf_counter`, `monotonic`.
+- `hashlib`: `sha256`, `sha1`, `md5`, written as `hashlib.sha256(text.encode()).hexdigest()`.
+- `functools.reduce` with a lambda or a function name, on a line of its own: `total = reduce(lambda a, b: a + b, xs, 0)`.
+- `asyncio`: `async def`, `await`, `asyncio.run`, `asyncio.sleep`, `asyncio.gather`. Tasks run one after another, so `gather` of functions that sleep is refused.
 An `int` does not become a `float` by itself: write `x: float = 3.0`.
 
 ## JavaScript

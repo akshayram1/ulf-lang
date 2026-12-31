@@ -20,6 +20,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from .syslib import SYS, WHY as SYS_WHY
 from .argslib import lengths
 from .errors import RAISES
 from .lower import END, PLACES, S, X, expressions, owner, walk
@@ -1495,6 +1496,18 @@ class Verifier:
             self.need(st, f"(and {low} (fp.lt {wide} {fp(float(hi + 1), 'f64')}))", x.line, "this number may not fit a whole number")
         return r
 
+    def x_pyfn(self, x, st, *args):
+        vals = [self.x(a, st) for a in args]
+        if x.fn == "isqrt":
+            self.need(st, f"(>= {vals[0]} 0)", x.line, "math.isqrt of a negative number")
+        if x.fn == "factorial":
+            self.need(st, f"(and (>= {vals[0]} 0) (<= {vals[0]} 20))", x.line, "math.factorial needs a number from 0 to 20 here")
+        st.exact = False
+        r = self.unknown(st, x.ty)
+        if x.ty == "i64":
+            self.fact(st, f"(>= {r} 0)")
+        return r
+
     def x_math(self, x, st, a):
         t = self.x(a, st)
         if x.fn == "sqrt":
@@ -1592,6 +1605,13 @@ class Verifier:
     def x_input(self, x, st, *args):
         vals = [self.x(a, st) for a in args]
         why, throws = x.why if hasattr(x, "why") else INPUT[x.fn][1], getattr(x, "throws", ())
+        if x.fn in SYS and not throws:  # proved where the numbers allow it
+            if x.fn in ("m_sin", "m_cos", "m_tan"):
+                self.need(st, f"(not (fp.isInfinite {vals[0]}))", x.line, SYS_WHY[x.fn])
+            elif x.fn in ("m_log", "m_log2", "m_log10"):
+                self.need(st, f"(not (fp.leq {vals[0]} {fp(0.0, 'f64')}))", x.line, SYS_WHY[x.fn])
+            elif x.fn in SYS_WHY:
+                self.maybe_stops(st, x.line, SYS_WHY[x.fn])
         if why and set(throws) - {0} and not self.loose(throws):
             why = CAUGHT.get(why, why)
         if why and not (why in (FILE_WHY, CAUGHT[FILE_WHY], NET_WHY, CAUGHT[NET_WHY], PKG_WHY, CAUGHT[PKG_WHY]) and any(w == why for _, w in self.found)):  # once for each function is enough

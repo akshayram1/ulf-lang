@@ -126,8 +126,8 @@ class Tests:
 
     def wrap(self, emit):
         emit.w(BLOOD, -1)
-        outer = ["UlfNet"] * emit.net + ["UlfPkg"] * emit.pkg + ["UlfUi"] * emit.ui
-        needs = emit.needs.replace(", UlfNet", "").replace(", UlfPkg", "").replace(", UlfUi", "")
+        outer = ["UlfNet"] * emit.net + ["UlfSys"] * emit.sys + ["UlfPkg"] * emit.pkg + ["UlfUi"] * emit.ui
+        needs = emit.needs.replace(", UlfNet", "").replace(", UlfSys", "").replace(", UlfPkg", "").replace(", UlfUi", "")
         emit.w(f"pub fn main() -> u8{needs} {{" + "".join(f" provide {{ {n} }} {{" for n in outer))
         emit.w("let ulf_first: UlfIn = ulf_in_new()\nlet ulf_todo: str = ulf_in_all(mut ulf_first)\nlet ulf_at: u64 = 0u64\nwhile ulf_at < ulf_todo.len() {")
         emit.w("let ulf_case: i64 = ulf_tk_int(ulf_todo, mut ulf_at)\nlet ulf_test: i64 = ulf_tk_int(ulf_todo, mut ulf_at)")

@@ -5,6 +5,7 @@ import re
 from . import errors
 from .argslib import BLOOD_ARGS
 from .netlib import BLOOD_NET, HEADS, NETS
+from .syslib import BLOOD_SYS, SYS, WHY as SYS_WHY, pure_code
 from .uilib import BLOOD_UI, UIS
 from .pkglib import BLOOD_PKG, PKGS, Calls
 from .iolib import BLOOD_FILES, BLOOD_JSON, FILES, STOP, Json
@@ -502,12 +503,16 @@ class Emit(Writer):
         self.files, self.json = any(fn in FILES for fn in used), None
         self.net = any(fn in NETS for fn in used)
         self.pkg = "pkg" in used
+        self.sys = any(fn in SYS for fn in used)
         self.ui = any(fn in UIS for fn in used)
         self.exits = any(n.k == "exit" for f in every for n in walk(f.body))
-        self.needs = " needs { std.sys.Stdio" + (", std.sys.Env" if "args" in used else "") + (", std.sys.Process" if self.exits else "") + (", std.sys.Fs" if self.files else "") + (", UlfNet" if self.net else "") + (", UlfPkg" if self.pkg else "") + (", UlfUi" if self.ui else "") + " }"
+        self.needs = " needs { std.sys.Stdio" + (", std.sys.Env" if "args" in used else "") + (", std.sys.Process" if self.exits else "") + (", std.sys.Fs" if self.files else "") + (", UlfNet" if self.net else "") + (", UlfSys" if self.sys else "") + (", UlfPkg" if self.pkg else "") + (", UlfUi" if self.ui else "") + " }"
         self.w(RUNTIME, -1)
         if any(x.op == 'digits' for f in every for x in expressions(f.body)):
             self.w(DIGITS, -1)
+        made = {x.fn for f in every for x in expressions(f.body) if x.op == 'pyfn'}
+        if made:
+            self.w(pure_code(made), -1)
         self.types = every[0].types if every else {}
         self.labels = every[0].labels if every else {}
         kinds = [t for f in every for t in [t for _, t in f.params] + [f.ret] + list(f.vars.values())] + [t for s in self.types.values() for _, t in s]
@@ -543,6 +548,8 @@ class Emit(Writer):
             code += "\n".join(self.json.out)
         if self.net:
             code = ("" if code else STOP) + code + BLOOD_NET
+        if self.sys:
+            code = ("" if code else STOP) + code + BLOOD_SYS
         if self.ui:
             code = ("" if code else STOP) + code + BLOOD_UI
         if "args" in used or "argcut" in used:
@@ -570,8 +577,8 @@ class Emit(Writer):
         for i, t in enumerate(self.tops):
             if t:
                 self.function(t, f"ulf_top{i}")
-        outer = ["UlfNet"] * self.net + ["UlfPkg"] * self.pkg + ["UlfUi"] * self.ui
-        self.w(f"pub fn main() -> u8{self.needs.replace(', UlfNet', '').replace(', UlfPkg', '').replace(', UlfUi', '')} {{" + "".join(f" provide {{ {n} }} {{" for n in outer) + "\n    let code: u8 = 0u8")
+        outer = ["UlfNet"] * self.net + ["UlfSys"] * self.sys + ["UlfPkg"] * self.pkg + ["UlfUi"] * self.ui
+        self.w(f"pub fn main() -> u8{self.needs.replace(', UlfNet', '').replace(', UlfSys', '').replace(', UlfPkg', '').replace(', UlfUi', '')} {{" + "".join(f" provide {{ {n} }} {{" for n in outer) + "\n    let code: u8 = 0u8")
         if self.reads:
             self.w("    let ulf_in: UlfIn = ulf_in_new()")
         for i, t in enumerate(self.tops):
@@ -1054,6 +1061,9 @@ class Emit(Writer):
                 return f"ulf_fit_{wide}_{to}({c})"
         return f"({c}).to_{to}()"
 
+    def x_pyfn(self, x, *args):
+        return f"ulf_py_{x.fn}({', '.join(self.x(a) for a in args)})"
+
     def x_math(self, x, a):
         return f"ulf_pysqrt({self.x(a)})" if x.py and x.fn == "sqrt" else f"std.f64.{x.fn}({self.x(a)})"
 
@@ -1120,6 +1130,8 @@ class Emit(Writer):
 
     def input(self, x, *args):
         if x.fn in FILES or x.fn in UIS:
+            return f"ulf_in_{x.fn}({', '.join([self.x(a) for a in args] + [f'{x.lang}i64', f'{x.line}i64', 'mut ulf_in'])})"
+        if x.fn in SYS:
             return f"ulf_in_{x.fn}({', '.join([self.x(a) for a in args] + [f'{x.lang}i64', f'{x.line}i64', 'mut ulf_in'])})"
         if x.fn in NETS:
             vals = [v for a in args for v in ([f"ulf_d_keys({self.x(a)})", f"ulf_d_vals({self.x(a)})"] if a.ty == HEADS else [self.x(a)])]

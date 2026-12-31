@@ -15,7 +15,7 @@ from .tree import ALIASES, DROPPED, INTS, JAVA_ACCESS, JAVA_HASHES, JAVA_HOLDERS
 
 NAMES = {"python": "python", "py": "python", "js": "js", "javascript": "js", "c": "c", "c#": "csharp", "csharp": "csharp", "cs": "csharp", "java": "java"}
 FRONT = {"python": PyFront, "js": JsFront, "c": CFront, "csharp": CsFront, "java": JavaFront}
-OWN = {"math", "sys", "typing", "dataclasses", "json", "os", "os.path", "pathlib", "time", "socket", "urllib.request", "urllib.error", "urllib.parse", "http.client", "concurrent.futures", "ulf_ui"}  # Python modules that ulf itself knows
+OWN = {"math", "sys", "typing", "dataclasses", "json", "os", "os.path", "pathlib", "time", "socket", "urllib.request", "urllib.error", "urllib.parse", "http.client", "concurrent.futures", "hashlib", "asyncio", "functools", "ulf_ui"}  # Python modules that ulf itself knows
 
 # A project is one text: the main file, then every file it uses. Before each used file comes a line with this mark and the file's name.
 MARK = "\x01ulf-file "

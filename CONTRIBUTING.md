@@ -5,6 +5,7 @@ python3 tests/pynative_tests.py       # calls, inference, formats, aliases, inva
 python3 tests/py_collections_tests.py  # sorting, tuples and sets
 python3 tests/py_functions_tests.py    # callbacks, decorators, closures and generators
 python3 tests/py_classes_tests.py      # classes, match and context managers
+python3 tests/py_stdlib_tests.py       # math, time, hashlib, reduce and asyncio
 python3 tests/full_tests.py            # Python fallback, effects and receipt tampering
 python3 tests/fuzz_full.py 1 8          # compare mixed programs with Python
 python3 tests/server_tests.py --requests 20  # local HTTP smoke test

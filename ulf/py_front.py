@@ -9,6 +9,7 @@ from .pkglib import BUILTINS, PY
 from . import uilib
 from .errors import KINDS, MADE_ELSEWHERE, SAME, STOPS
 from .together import Pools
+from .syslib import CLOCKS, HASHES, MATH, SYS
 from .tree import KEYS, NEWTYPES, RULED, N, Contracts, Func, Struct, UlfError, check_name, is_fit, is_opt, key_name, literal, must, named, optional, own_rules, plain, rule_names, walk
 
 PY_BIN = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.FloorDiv: "//",
@@ -226,7 +227,7 @@ class PyFront(Pools):
                 rules = [] if getattr(s, "collection_helper", False) else self.always(s.name, min([s.lineno] + [d.lineno for d in s.decorator_list]), [f for f, _, _ in made.fields])
                 own_rules(self.recs[s.name], made, rules)
                 funcs += [self.func(m, self.recs[s.name]) for m in s.body if isinstance(m, ast.FunctionDef)]
-            elif isinstance(s, ast.Import) and all(a.name in ("math", "sys", "json", "os", "os.path", "typing", "dataclasses", "pathlib", "concurrent.futures") + self.WEB and a.asname is None or a.name == uilib.MODULE or (a.asname or a.name) in self.modules or (a.asname or a.name.split(".")[0]) in self.packs for a in s.names):
+            elif isinstance(s, ast.Import) and all(a.name in ("math", "sys", "json", "os", "os.path", "typing", "dataclasses", "pathlib", "concurrent.futures", "hashlib", "asyncio", "functools") + self.WEB and a.asname is None or a.name == uilib.MODULE or (a.asname or a.name) in self.modules or (a.asname or a.name.split(".")[0]) in self.packs for a in s.names):
                 pass
             elif isinstance(s, ast.ImportFrom) and (s.module not in ("math", "sys") or s.module == "sys" and all(a.name in ("argv", "exit") for a in s.names)):
                 pass  # front.py already followed it
@@ -717,6 +718,8 @@ class PyFront(Pools):
             return net(ln, "quote", [self.expr(take("string")[0]), N("int", ln, v=2, ty="i64")])
         if name == "urllib.parse.urlencode":
             return net(ln, "urlenc", [self.expr(take("query")[0])])
+        if name in CLOCKS and not a and not kw:
+            return net(ln, CLOCKS[name], [])
         if name == "time.sleep":
             s = self.expr(take("seconds")[0])
             return net(ln, "nap", [N("bin", ln, op="*", a=N("cast", ln, a=s, ty="f64"), b=N("float", ln, v=1000.0, ty="f64"))])
@@ -734,6 +737,12 @@ class PyFront(Pools):
     def outside(self, e):
         """Calls that work with files and JSON, or None."""
         ln, f, a = e.lineno, e.func, e.args
+        if isinstance(f, ast.Attribute) and f.attr == "hexdigest" and isinstance(f.value, ast.Call) and self.full(f.value.func).startswith("hashlib."):
+            h, made = self.full(f.value.func)[8:], f.value
+            text = self.bytes_of(made.args[0]) if h in HASHES and len(made.args) == 1 and not made.keywords and not a and not e.keywords else None
+            if text is None:
+                self.no(e, "this hash (write hashlib.sha256(text.encode()).hexdigest(); md5 and sha1 too)")
+            return N("pyfn", ln, fn=h, args=[text])
         got = self.pooled(e) or self.request(e)
         if got:
             return got
@@ -952,8 +961,8 @@ class PyFront(Pools):
                 else:
                     parts.append(N("str", ln, v=p.value))
             return N("join", ln, parts=parts)
-        if isinstance(e, ast.Attribute) and isinstance(e.value, ast.Name) and (e.value.id, e.attr) == ("math", "pi"):
-            return N("float", ln, v=3.141592653589793, ty="f64")
+        if isinstance(e, ast.Attribute) and isinstance(e.value, ast.Name) and e.value.id == "math" and e.attr in ("pi", "e", "tau"):
+            return N("float", ln, v={"pi": 3.141592653589793, "e": 2.718281828459045, "tau": 6.283185307179586}[e.attr], ty="f64")
         if isinstance(e, ast.Attribute) and e.attr == "__name__" and isinstance(e.value, ast.Call) and getattr(e.value.func, "id", "") == "type" and len(e.value.args) == 1:
             return N("errname", ln, a=self.expr(e.value.args[0]))
         if isinstance(e, ast.Attribute):
@@ -1000,6 +1009,15 @@ class PyFront(Pools):
             if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "math":
                 if f.attr in ("sqrt", "floor", "ceil", "trunc") and len(a) == 1:
                     return N("math", ln, fn=f.attr, a=a[0])
+                floats = [N("cast", ln, a=x, ty="f64") for x in a]
+                if f.attr in MATH and len(a) == SYS["m_" + f.attr]:
+                    return net(ln, "m_" + f.attr, floats)
+                if f.attr == "log" and len(a) == 2:
+                    return net(ln, "m_logb", floats)
+                if f.attr == "fabs" and len(a) == 1:
+                    return N("abs", ln, a=floats[0])
+                if f.attr in ("gcd", "factorial", "isqrt") and len(a) == (2 if f.attr == "gcd" else 1):
+                    return N("pyfn", ln, fn=f.attr, args=a)
                 self.no(e, f"math.{f.attr}")
             if isinstance(f, ast.Attribute):
                 if ast.dump(f) == ast.dump(ast.parse("sys.stdin.read", mode="eval").body) and not a:

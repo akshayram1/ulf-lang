@@ -20,10 +20,10 @@ INPUTS = {"line": ("input",), "ask": ("input", "print"), "all": ("input",), "byt
           "ftext": READ, "flines": READ, "fexists": READ, "fisfile": READ, "hread": READ, "hline": READ, "hlines": READ, "hbyte": READ,
           "fwrite": WRITE, "fappend": WRITE, "fputlines": WRITE, "fremove": WRITE, "fremoved": WRITE, "hput": WRITE, "hputb": WRITE, "fopen": None, "hclose": None,
           "http": NET, "httptext": NET, "body": NET, "content": NET, "nclose": NET, "nhead": NET, "nhas": NET, "nok": NET, "ecode": NET, "ereason": NET,
-          "httpask": NET, "httpgot": NET, "httptextgot": NET, "env": ("environment",), "henv": ("environment",), "quote": (), "urlenc": (), "nap": ("clock",), "pkg": ("packages",), **dict.fromkeys(UIS, ("window",))}
+          "httpask": NET, "httpgot": NET, "httptextgot": NET, "env": ("environment",), "henv": ("environment",), "quote": (), "urlenc": (), "nap": ("clock",), "now": ("clock",), "tick": ("clock",), **{f"m_{n}": () for n in ("sin", "cos", "tan", "atan", "exp", "log", "log2", "log10", "logb", "pow")}, "pkg": ("packages",), **dict.fromkeys(UIS, ("window",))}
 STATEMENTS = {"assign": (), "put": (), "setidx": (), "append": (), "expr": (), "if": (), "while": (), "return": (), "break": (), "continue": (), "raise": (), "halt": (), "try": (),
               "handler": (), "print": ("print",), "exit": ("exit",)}
-PURE = set("""const var entry result listref ref len idx pick field size arith farith fneg bits shift cmp and or not nonzero pyfmod floordiv floormod pow pyshl pyshr cond conv math abs minmax
+PURE = set("""const var entry result listref ref len idx pick field size arith farith fneg bits shift cmp and or not nonzero pyfmod floordiv floormod pow pyshl pyshr cond conv math abs minmax pyfn
 list fill copy show hex chr fixed digits join text none must always make dict dget dgetor dhas dslots dkeys dvals dkey dval dsame lhas errname errid errtext erris input call""".split())
 
 

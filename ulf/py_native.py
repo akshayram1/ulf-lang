@@ -12,8 +12,9 @@ legacy = ContextVar("legacy_python", default=False)
 def expand(tree, front, line):
     if legacy.get():
         return
-    from . import py_classes, py_collections, py_functions, py_infer
+    from . import py_classes, py_collections, py_functions, py_infer, py_stdlib
     if not line:
+        py_stdlib.expand(tree)
         py_classes.expand(tree)
         py_functions.expand(tree, front.contracts)
         defaults(tree)

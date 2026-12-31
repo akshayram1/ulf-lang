@@ -44,7 +44,8 @@ WHY = {"ulf_w_jpart": "this part is outside the text, or cuts a character in two
        "ulf_all": "this works only for plain characters, and this text has others", "ulf_s_ord": "this is not exactly one character", "ulf_s_chr": "this number is not a character",
        "ulf_char": "this is half a character, which cannot be text", "ulf_s_ctype": "this works only for plain characters", "ulf_s_jschars": "splitting would cut a character in two", "ulf_s_fromunits": "these are not whole characters",
        "ulf_in_line": "there is no more input", "ulf_utf8": "the input is not UTF-8 text", "ulf_pow": "** got too big, or the power is negative", "ulf_shl": "<< got too big, or the amount is negative",
-       "ulf_shr": "the shift amount is negative", "ulf_pysqrt": "square root of a negative number", "ulf_pyfmod": "division by zero"}
+       "ulf_shr": "the shift amount is negative", "ulf_pysqrt": "square root of a negative number", "ulf_pyfmod": "division by zero",
+       "ulf_py_factorial": "math.factorial needs a number from 0 to 20 here", "ulf_py_isqrt": "math.isqrt of a negative number"}
 
 BLOOD_TEXT = r'''
 fn ulf_wide(u: i64) -> bool { u == 1i64 || u >= 3i64 }

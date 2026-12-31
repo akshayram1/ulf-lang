@@ -15,6 +15,7 @@ from .cache import Cache, build_key, own_code, proof_key, sha
 from .iolib import FILE_WHY, JSON_WHY
 from .netlib import NET_WHY, c_code, hide
 from .pkglib import PKG_PACKAGE, PKG_WHY, pkg_c
+from .syslib import sys_c
 from .textlib import WHY
 from .tree import UlfError, shown
 from .uilib import UI_ONLY, sources
@@ -130,8 +131,8 @@ def compile_blood(src, out, check=False, trace=False, trust=None, lib=None, targ
         tops = tests.tops
     made_by = Emit(funcs, tops, check, trace)
     code, lines = made_by.generate(lib, tests)
-    if lib and lib.ext == "wasm" and (made_by.net or made_by.pkg):
-        raise UlfError("requests and packages do not work in the browser yet", 0, "library")
+    if lib and lib.ext == "wasm" and (made_by.net or made_by.pkg or made_by.sys):
+        raise UlfError("requests, packages, the clock and functions like math.sin do not work in the browser yet", 0, "library")
     if made_by.ui and out:
         if lib:
             raise UlfError("a library cannot open a window (keep the window in a program of its own)", 0, "library")
@@ -143,7 +144,7 @@ def compile_blood(src, out, check=False, trace=False, trust=None, lib=None, targ
                 f.write(code)
             with open(os.path.join(d, "package.blood"), "w") as f:
                 last = f'ffi: Ffi {{ symbols: ["{lib.name}_*"] }}' if lib else 'entry: "ulfapp.main"'
-                small = [(n, code) for n, code, used in (("net", c_code, made_by.net), ("pkg", pkg_c, made_by.pkg)) if used]
+                small = [(n, code) for n, code, used in (("net", c_code, made_by.net), ("pkg", pkg_c, made_by.pkg), ("sys", sys_c, made_by.sys)) if used]
                 if made_by.ui:
                     small += [(n[:-2], lambda t=t: t) for n, t in sources() if n.endswith(".c")]
                     for n, t in sources():
