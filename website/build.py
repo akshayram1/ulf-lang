@@ -12,7 +12,7 @@ import zipfile
 from urllib.parse import urlsplit
 
 # Set it to the public address before deploying, so shared links get their picture.
-SITE_URL = os.environ.get("SITE_URL", "https://ulf.akshaychame2.workers.dev")
+SITE_URL = os.environ.get("SITE_URL", "https://ulf.life")
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent

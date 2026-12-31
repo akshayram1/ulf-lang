@@ -6,8 +6,14 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/ulf-0.1.0.tar.gz", "/ulf-website.zip"]
+    "run_worker_first": ["/", "/index.html", "/ulf-0.1.0.tar.gz", "/ulf-website.zip"]
   },
+  // The old workers.dev address keeps working.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "ulf.life", "custom_domain": true },
+    { "pattern": "www.ulf.life", "custom_domain": true }
+  ],
   // Wrangler creates this database on the first deploy and writes its id here.
   "d1_databases": [{ "binding": "DB", "database_name": "ulf-stats" }]
 }

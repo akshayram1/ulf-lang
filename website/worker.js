@@ -16,8 +16,13 @@ async function count(db, path) {
 
 export default {
   async fetch(request, env, context) {
+    const url = new URL(request.url)
+    if (url.hostname === 'www.ulf.life') {
+      url.hostname = 'ulf.life'
+      return Response.redirect(url, 301)
+    }
     const response = await env.ASSETS.fetch(request)
-    const { pathname } = new URL(request.url)
+    const { pathname } = url
     if (request.method === 'GET' && response.status === 200 && COUNTED.has(pathname)) {
       context.waitUntil(count(env.DB, pathname).catch(error => console.error(error)))
     }
