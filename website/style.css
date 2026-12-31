@@ -480,3 +480,10 @@ details p {margin:28px 0}
 
 /* The black hole film, last on the page */
 #black-hole iframe {margin-top:32px}
+
+/* Code popup: the name and buttons stay in view while the code scrolls */
+#code-view {width:min(94%,900px);max-height:88vh;padding-top:0}
+#code-view>.between {position:sticky;top:0;flex-wrap:nowrap;background:var(--panel);padding:18px 0 14px;border-bottom:1px solid var(--line)}
+#code-view h2 {min-width:0;overflow-wrap:anywhere;text-transform:none}
+#code-view .links {flex:none;flex-wrap:nowrap;gap:22px;margin:0}
+#code-view pre {min-height:120px}

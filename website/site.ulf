@@ -223,7 +223,7 @@ def playground() -> str:
     {intro}
     <div class="editor">
       <div class="source-pane">
-        <div class="filebar"><span><i aria-hidden="true">&lt;/&gt;</i> arcade.ulf</span><a href="examples/arcade.ulf" download>Download ↓</a></div>
+        <div class="filebar"><span><i aria-hidden="true">&lt;/&gt;</i> arcade.ulf</span><a href="examples/arcade.ulf">View code</a></div>
         <div class="tabs" id="languages" role="group" aria-label="Source language"></div>
         <pre id="mixed-code"></pre>
       </div>
@@ -303,7 +303,7 @@ def verification() -> str:
     <div><h3>What comes after December?</h3>
       <p>Adding one works until month 12. <code>ulf test</code> tries many allowed inputs and reports one that breaks the <code>assert</code>.</p>
       <p><code>ulf check</code> tries to prove the assertion for every allowed input. A passing test alone can’t do that.</p>
-      <a href="examples/calendar_test.ulf" download>calendar_test.ulf ↓</a>
+      <a href="examples/calendar_test.ulf">&lt;/&gt; calendar_test.ulf</a>
     </div>
     <div><pre id="tests-code"></pre><pre class="recording" id="tests-result"></pre></div>
     </article>
@@ -311,7 +311,7 @@ def verification() -> str:
     <div><h3>Write the range once</h3>
       <p>A <code>Month</code> must be between 1 and 12. ulf checks that rule wherever the type is used, including parameters, results, fields and list items.</p>
       <p>December wraps to January. If ulf can’t prove a value fits, it warns and checks when the value is stored.</p>
-      <a href="examples/month.ulf" download>month.ulf ↓</a>
+      <a href="examples/month.ulf">&lt;/&gt; month.ulf</a>
     </div>
     <div><pre id="types-code"></pre><pre class="recording" id="types-result"></pre></div>
     </article>
@@ -320,7 +320,7 @@ def verification() -> str:
       <p>Two payments cover the price. Shipping requires full payment, but a refund can still wipe it out after shipping.</p>
       <p><code>ulf model</code> explores the allowed steps and shows the shortest sequence that breaks <code>always_paid</code>.</p>
       <p>Try adding <code># requires: not o.shipped</code> above <code>refund</code> and run it again.</p>
-      <a href="examples/order.ulf" download>order.ulf ↓</a>
+      <a href="examples/order.ulf">&lt;/&gt; order.ulf</a>
     </div>
     <div>
       <pre class="recording" id="model-result"></pre>
@@ -331,7 +331,7 @@ def verification() -> str:
     <div><h3>Why did a preview write a file?</h3>
       <p><code># touches: nothing</code> means this function can only calculate. That limit also applies to the functions it calls.</p>
       <p><code>ulf check</code> follows <code>preview</code> into <code>save</code> and points to the line that opens the file for writing.</p>
-      <a href="examples/touches.ulf" download>touches.ulf ↓</a>
+      <a href="examples/touches.ulf">&lt;/&gt; touches.ulf</a>
     </div>
     <div><pre id="touches-code"></pre><pre class="recording" id="touches-result"></pre></div>
     </article>
@@ -368,7 +368,7 @@ def apps() -> str:
       <p>Catch the white gems. Avoid the walls and your own body.</p>
         <p id="snake-help">Use the arrow keys or swipe to turn. Press space to pause.</p>
         <p>Each turn sends a list of cells and a direction to <code>snake.ulf</code>. Its <code>step</code> function returns the next game state.</p>
-        <a href="examples/snake.ulf" download>snake.ulf ↓</a>
+        <a href="examples/snake.ulf">&lt;/&gt; snake.ulf</a>
       </div>
       <div>
         <div class="between gamebar">
@@ -381,7 +381,7 @@ def apps() -> str:
     </article>
     <div class="twins">
     <article id="wasm" class="demo">
-    <div><h3>Explore a fractal</h3><p>Every pixel here calls a Python function compiled by ulf. JavaScript paints the result.</p><p><b>Click to zoom</b> into the Mandelbrot set.</p><a href="examples/fractal.ulf" download>fractal.ulf ↓</a></div>
+    <div><h3>Explore a fractal</h3><p>Every pixel here calls a Python function compiled by ulf. JavaScript paints the result.</p><p><b>Click to zoom</b> into the Mandelbrot set.</p><a href="examples/fractal.ulf">&lt;/&gt; fractal.ulf</a></div>
     <div>
       <div class="between"><span id="zoom">1×</span><button class="link" id="reset">reset ↺</button></div>
       <canvas tabindex="0" role="button" aria-label="Mandelbrot set. Click to zoom in, use arrows to pan, plus or minus to zoom." id="mandel" width="540" height="252"></canvas>
@@ -391,7 +391,7 @@ def apps() -> str:
     <article id="checkout" class="demo">
     <div><h3>Try a checkout</h3><p>Try the Smart Bill example. The UI is plain HTML. Six compiled ulf functions handle the money in whole paise.</p>
       <p><b>Drag the coupon past the subtotal.</b> The rules guarantee the discounted price never goes below zero.</p>
-      <a href="examples/checkout.ulf" download>checkout.ulf ↓</a> · <a href="https://huggingface.co/spaces/Akshayram1/smart-bill">live app ↗</a></div>
+      <a href="examples/checkout.ulf">&lt;/&gt; checkout.ulf</a> · <a href="https://huggingface.co/spaces/Akshayram1/smart-bill">live app ↗</a></div>
     <div>
       <div class="checkout">
         <div>
@@ -422,7 +422,7 @@ def more_python() -> str:
         <h3>Write ordinary Python.</h3>
         <p>Defaults, keyword arguments, sorting, tuples, sets, lambdas and simple classes now compile to native code. Many type hints can be left out.</p>
         <p><code>ulf compare examples/native_python.ulf</code></p>
-        <a href="examples/native_python.ulf" download>native_python.ulf ↓</a>
+        <a href="examples/native_python.ulf">&lt;/&gt; native_python.ulf</a>
       </div>
       <pre># discount(price, off) is defined above, with its rules
 def bounds(a, b):
@@ -439,7 +439,7 @@ $ ulf run examples/native_python.ulf
         <h3>The rest runs in real Python.</h3>
         <p>Code that ulf cannot compile runs in CPython, in the same program. <code>ulf check</code> names each of those parts and says why.</p>
         <p>Those parts are slower and <b>not proved</b>, and the program needs Python to run. Use <code>--native</code> to refuse them instead.</p>
-        <a href="examples/full_python.ulf" download>full_python.ulf ↓</a>
+        <a href="examples/full_python.ulf">&lt;/&gt; full_python.ulf</a>
       </div>
       <pre>$ ulf run examples/full_python.ulf
 note: 2 of 4 parts run in real Python: slower, and not proved
@@ -450,7 +450,7 @@ note: 2 of 4 parts run in real Python: slower, and not proved
         <h3>Serve an API without Python.</h3>
         <p>Write routes in FastAPI style. ulf checks their safety with Z3 and builds a native server that needs neither Python nor FastAPI.</p>
         <p>It supports part of FastAPI, handles one request at a time and listens on your own machine by default.</p>
-        <a href="examples/api.ulf" download>api.ulf ↓</a>
+        <a href="examples/api.ulf">&lt;/&gt; api.ulf</a>
       </div>
       <pre>@app.post("/discount")
 def make_discount(order: Order) -> dict[str, int]:
@@ -483,7 +483,7 @@ def toolkit() -> str:
         <p>In the Bill app, pressing + updates the quantity. ulf redraws the window with the new total.</p>
         <pre id="native-code"></pre>
         <p><code>ulf run examples/bill_ui.ulf</code></p>
-        <a href="examples/bill_ui.ulf" download>bill_ui.ulf ↓</a>
+        <a href="examples/bill_ui.ulf">&lt;/&gt; bill_ui.ulf</a>
       </div>
       <img src="bill-ui.jpg" alt="Bill on macOS with two items at 25000 paise each and coupon SAVE10. Total with 18% tax is Rs 531.00." width="880" height="704" loading="lazy">
     </article>
@@ -504,7 +504,7 @@ def tic_tac_toe() -> str:
       <h2>Tic-tac-toe</h2>
       <p>You’re <b>X</b>. Pick a square and the computer plays <b>O</b>.</p>
       <p>ulf proved that <code>best_move</code> finds an empty square whenever one exists. A legal move can still lose. Can you beat it?</p>
-      <a href="examples/game.ulf" download>game.ulf ↓</a> · <a href="wasm/game.wasm.proof.json" download>proof receipt ↓</a>
+      <a href="examples/game.ulf">&lt;/&gt; game.ulf</a> · <a href="wasm/game.wasm.proof.json" download>proof receipt ↓</a>
     </div>
     <div class="match">
       <div class="between"><span id="match-status" role="status"></span><button id="match-reset" disabled>New game ↺</button></div>
@@ -542,7 +542,7 @@ ulf receipt app examples/arcade.ulf</pre>
       </details>
       <details><summary>Command-line apps</summary>
         <p>Pass flags after <code>--</code>. Python reads <code>sys.argv</code>, JavaScript reads <code>process.argv</code>, C uses <code>argv</code>, and C# and Java use <code>args</code>.</p>
-        <p>Check the argument count before indexing. Here’s <a href="examples/app.ulf" download>app.ulf ↓</a> in Python.</p>
+        <p>Check the argument count before indexing. Here’s <a href="examples/app.ulf">&lt;/&gt; app.ulf</a> in Python.</p>
         <pre id="args-code"></pre>
         <pre id="args-result"></pre>
       </details>
@@ -602,11 +602,15 @@ def footer() -> str:
 <dialog id="site-source" aria-labelledby="site-title">
   <div class="between"><h2 id="site-title">Built with ulf</h2><button class="close" aria-label="Close source" autofocus>×</button></div>
   <p>One file generates this page. C places the stars, C# shapes the ridges, JavaScript draws the trees and Python assembles the HTML. ulf compiles all four into one native program.</p>
-  <div class="filebar"><span>site.ulf</span><a href="site.ulf" download>Download source ↓</a></div>
+  <div class="filebar"><span>site.ulf</span><button class="link" id="copy-site">copy code</button></div>
   <pre id="site-code" tabindex="0"></pre>
   <p><a href="site-check.json" target="_blank" rel="noopener">View the ulf check report ↗</a> See which rules the compiler proved, including the bounds on mountain heights.</p>
-  <p>The browser uses CSS and JavaScript. The <a href="examples/arcade.ulf" download>score</a>, <a href="examples/snake.ulf" download>Snake</a>, <a href="examples/fractal.ulf" download>fractal</a>, <a href="examples/checkout.ulf" download>checkout</a> and <a href="examples/game.ulf" download>tic-tac-toe</a> run as WebAssembly compiled from ulf.</p>
+  <p>The browser uses CSS and JavaScript. The <a href="examples/arcade.ulf">score</a>, <a href="examples/snake.ulf">Snake</a>, <a href="examples/fractal.ulf">fractal</a>, <a href="examples/checkout.ulf">checkout</a> and <a href="examples/game.ulf">tic-tac-toe</a> run as WebAssembly compiled from ulf.</p>
   <div class="between"><code>ulf run site.ulf &gt; index.html</code><a href="ulf-website.zip" download>Get the whole site ↓</a></div>
+</dialog>
+<dialog id="code-view" aria-labelledby="code-name">
+  <div class="between"><h2 id="code-name"></h2><div class="links"><button id="copy-code">copy code</button><button class="close" aria-label="Close code" autofocus>×</button></div></div>
+  <pre id="code-text" tabindex="0"></pre>
 </dialog>
 <dialog id="results" aria-labelledby="results-title">
   <div class="between"><h2 id="results-title">Full results</h2><button class="link" autofocus>close ×</button></div>

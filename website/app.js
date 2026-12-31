@@ -23,11 +23,60 @@ $('source').onclick = $('view-code').onclick = async () => {
     try {
       code('site-code', await read('site.ulf'))
     } catch {
-      $('site-code').textContent = 'Could not load site.ulf. Use the source download below.'
+      $('site-code').textContent = 'Could not load site.ulf. Try again.'
     }
   }
 }
 sourceDialog.querySelector('.close').onclick = () => sourceDialog.close()
+copyButton($('copy-site'), $('site-code'))
+
+// Links to .ulf files open here. Without JavaScript, or in a new tab, they open the file.
+const codeDialog = $('code-view')
+let codePath
+document.addEventListener('click', async event => {
+  const link = event.target.closest('a[href$=".ulf"]')
+  if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  const path = codePath = link.getAttribute('href')
+  $('code-name').textContent = path.split('/').pop()
+  $('code-text').textContent = 'Loading…'
+  $('copy-code').disabled = true
+  $('copy-code').textContent = 'copy code'
+  codeDialog.showModal()
+  codeDialog.scrollTop = 0
+  try {
+    const text = await read(path)
+    if (path !== codePath) return
+    code('code-text', text.trimEnd())
+    $('copy-code').disabled = false
+  } catch {
+    if (path === codePath) $('code-text').textContent = 'Could not load this file. Close this and try again.'
+  }
+})
+codeDialog.querySelector('.close').onclick = () => codeDialog.close()
+codeDialog.onclick = event => {
+  // The dialog has padding, so check that the click was outside its box.
+  const box = codeDialog.getBoundingClientRect()
+  if (event.target === codeDialog && (event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom)) codeDialog.close()
+}
+copyButton($('copy-code'), $('code-text'))
+
+// Copy a <pre>. If the browser refuses, select the text so that Ctrl+C works.
+function copyButton(button, pre) {
+  let reset
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(pre.textContent + '\n')
+      button.textContent = 'copied!'
+    } catch {
+      getSelection().selectAllChildren(pre)
+      button.textContent = 'selected'
+    }
+    clearTimeout(reset)
+    reset = setTimeout(() => { button.textContent = 'copy code' }, 1800)
+  }
+}
 
 async function read(path) {
   // A standalone "ulf run site.ulf" can still load the files individually.

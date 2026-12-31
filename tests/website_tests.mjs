@@ -167,6 +167,14 @@ assert.equal(String(await file('benchmarks.txt')).match(/ ms +\(middle run/g).le
 assert.ok((await file('wolf.webp')).length <= 250000)
 const social = await file('social.png')
 assert.deepEqual([social.readUInt32BE(16), social.readUInt32BE(20)], [1200, 630])
+// Code opens in a popup. Only the compiler, the whole site and proof receipts download.
+const links = [...page.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)]
+assert.ok(links.filter(m => m[1].endsWith('.ulf')).length >= 12)
+for (const [tag, href] of links) {
+  if (href.endsWith('.ulf')) assert.ok((await file(href)).length)
+  if (/ download/.test(tag)) assert.match(href, /\.(tar\.gz|zip|json)$/)
+}
+assert.match(page, /<dialog id="code-view"/)
 const player = page.match(/<iframe [^>]+>/)[0]
 assert.match(player, /src="https:\/\/www\.youtube-nocookie\.com\/embed\/LVLzQBJHx-4\?rel=0"/)
 assert.match(player, /loading="lazy"/)
