@@ -17,8 +17,10 @@ async function count(db, path) {
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url)
-    if (url.hostname === 'www.ulf.life') {
+    // Copy buttons need HTTPS.
+    if (url.hostname === 'www.ulf.life' || (url.hostname === 'ulf.life' && url.protocol === 'http:')) {
       url.hostname = 'ulf.life'
+      url.protocol = 'https:'
       return Response.redirect(url, 301)
     }
     const response = await env.ASSETS.fetch(request)
