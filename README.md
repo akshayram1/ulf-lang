@@ -90,6 +90,10 @@ ulf run examples/primes_py.ulf    # a fast loop, written in Python
 ulf check examples/snake.ulf      # the rules of a game
 ```
 
+[AKSHA-9](examples/black-hole/) is a 40-second black hole film made with ulf code:
+
+[![A black hole with a violet, teal and gold disk](examples/black-hole/ring.jpg)](examples/black-hole/)
+
 ## Watch it
 
 [![Part of the ulf video: ulf finds an order that breaks a rule, then proves the corrected code](docs/media/ulf-video.gif)](docs/media/ulf-video.mp4)

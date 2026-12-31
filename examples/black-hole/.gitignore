@@ -1,0 +1,7 @@
+film
+sound
+*.proof.json
+*.wav
+*.mp4
+parts/
+frame.png

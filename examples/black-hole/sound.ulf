@@ -1,0 +1,93 @@
+use c
+// The sound of AKSHA-9, made from nothing but arithmetic: writes a 40 second stereo WAV to standard output.
+#include <stdio.h>
+#include <math.h>
+#define PI 3.14159265358979
+#define RATE 48000
+
+double wave(double x) {
+    double k = floor(x / (2.0 * PI) + 0.5);
+    double a = x - k * 2.0 * PI;
+    if (a > PI / 2.0) a = PI - a;
+    if (a < -PI / 2.0) a = -PI - a;
+    double s = a * a;
+    return a * (1.0 - s / 6.0 * (1.0 - s / 20.0 * (1.0 - s / 42.0 * (1.0 - s / 72.0))));
+}
+double smooth(double a, double b, double x) {
+    double t = (x - a) / (b - a);
+    t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    return t * t * (3.0 - 2.0 * t);
+}
+// ensures: result >= -32767 && result <= 32767
+int sample(double v) {
+    int s = (int)(v * 32767.0);
+    return s > 32767 ? 32767 : (s < -32767 ? -32767 : s);
+}
+void put16(int v) {
+    int u = v < 0 ? v + 65536 : v;
+    putchar(u % 256);
+    putchar(u / 256);
+}
+void put32(int v) {
+    put16(v % 65536);
+    put16(v / 65536);
+}
+int main(void) {
+    int n = RATE * 40;
+    printf("RIFF");
+    put32(36 + n * 4);
+    printf("WAVEfmt ");
+    put32(16);
+    put16(1);
+    put16(2);
+    put32(RATE);
+    put32(RATE * 4);
+    put16(4);
+    put16(16);
+    printf("data");
+    put32(n * 4);
+    unsigned seed = 12345u;
+    double wind_l = 0.0;
+    double wind_r = 0.0;
+    double deep_l = 0.0;
+    double deep_r = 0.0;
+    double beat = 0.0;
+    for (int i = 0; i < n; i++) {
+        double t = (double)i / RATE;
+        double near = smooth(0.0, 36.0, t);
+        // a low chord that opens up as we come closer: D, A, D, F, A
+        double pad_l = 0.0;
+        double pad_r = 0.0;
+        for (int v = 0; v < 5; v++) {
+            double f = v == 0 ? 36.71 : (v == 1 ? 55.0 : (v == 2 ? 73.42 : (v == 3 ? 87.31 : 110.0)));
+            double on = smooth(v * 6.0, v * 6.0 + 7.0, t + 3.0);
+            double slow = 0.75 + 0.25 * wave(2.0 * PI * (0.07 + 0.013 * v) * t + v);
+            pad_l += on * slow * (wave(2.0 * PI * f * t) + 0.3 * wave(2.0 * PI * f * 2.003 * t)) / (1.0 + 0.45 * v);
+            pad_r += on * slow * (wave(2.0 * PI * f * 1.004 * t + 1.3) + 0.3 * wave(2.0 * PI * f * 1.998 * t)) / (1.0 + 0.45 * v);
+        }
+        // the disk: filtered noise that rushes faster near the end
+        seed = seed * 1103515245u + 12345u;
+        double a = (double)((seed >> 8) & 65535u) / 32768.0 - 1.0;
+        seed = seed * 1103515245u + 12345u;
+        double b = (double)((seed >> 8) & 65535u) / 32768.0 - 1.0;
+        double open = 0.008 + 0.075 * near * near;
+        wind_l += open * (a - wind_l);
+        wind_r += open * (b - wind_r);
+        deep_l += 0.004 * (wind_l - deep_l);
+        deep_r += 0.004 * (wind_r - deep_r);
+        double swirl = 0.65 + 0.35 * wave(2.0 * PI * (0.25 * t + 0.008 * t * t));
+        // a slow heartbeat that quickens
+        beat += (0.45 + 0.9 * near) / RATE;
+        double since = (beat - floor(beat)) / (0.45 + 0.9 * near);
+        double drop = 1.0 - since * 3.0;
+        double thump = drop > 0.0 ? drop * drop * drop * wave(2.0 * PI * 48.0 * since) * smooth(0.0, 0.01, since) : 0.0;
+        // a thin high voice for the ring of light
+        double ring = smooth(18.0, 34.0, t) * (wave(2.0 * PI * 587.33 * t) + wave(2.0 * PI * 880.9 * t)) * (0.5 + 0.5 * wave(2.0 * PI * 0.11 * t));
+        double all = smooth(0.0, 4.0, t) * (1.0 - smooth(36.5, 39.95, t)) * (0.55 + 0.45 * near);
+        double l = all * (pad_l * 0.20 + (wind_l - deep_l) * 0.75 * swirl * near + thump * 0.40 + ring * 0.018);
+        double r = all * (pad_r * 0.20 + (wind_r - deep_r) * 0.75 * (1.3 - swirl) * near + thump * 0.40 + ring * 0.018);
+        put16(sample(l / (1.0 + fabs(l) * 0.4)));
+        put16(sample(r / (1.0 + fabs(r) * 0.4)));
+    }
+    return 0;
+}

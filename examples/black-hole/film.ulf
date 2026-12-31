@@ -1,0 +1,417 @@
+use c
+// AKSHA-9: an invented black hole. A warped, three-armed disk in violet, teal and gold.
+// Light is traced backwards from the camera through Schwarzschild space (horizon radius = 1):
+// each ray obeys  x'' = -1.5 * h^2 * x / |x|^5 , where h = |x cross v| stays constant.
+//   film FIRST LAST STEP WIDTH HEIGHT  writes PPM frames to standard output. 24 frames a second, 960 frames.
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define PI 3.14159265358979
+#define INNER 2.6
+#define OUTER 13.0
+
+// ensures: result >= 0.0 && result <= 1.0
+double clamp01(double x) { return x < 0.0 ? 0.0 : (x > 1.0 ? 1.0 : x); }
+double smooth(double a, double b, double x) { double t = clamp01((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
+double ease(double t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
+double wave(double x) {
+    double k = floor(x / (2.0 * PI) + 0.5);
+    double a = x - k * 2.0 * PI;
+    if (a > PI / 2.0) a = PI - a;
+    if (a < -PI / 2.0) a = -PI - a;
+    double s = a * a;
+    return a * (1.0 - s / 6.0 * (1.0 - s / 20.0 * (1.0 - s / 42.0 * (1.0 - s / 72.0))));
+}
+double cwave(double x) { return wave(x + PI / 2.0); }
+double angle(double y, double x) {
+    double ax = fabs(x);
+    double ay = fabs(y);
+    double hi = ax > ay ? ax : ay;
+    if (hi < 0.000000001) return 0.0;
+    double a = (ax < ay ? ax : ay) / hi;
+    double s = a * a;
+    double r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a;
+    if (ay > ax) r = PI / 2.0 - r;
+    if (x < 0.0) r = PI - r;
+    return y < 0.0 ? -r : r;
+}
+double hash(int x, int y, int z) {
+    unsigned h = (unsigned)x * 374761393u + (unsigned)y * 668265263u + (unsigned)z * 2147483647u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    h = h ^ (h >> 16);
+    return (double)(h & 16777215u) / 16777216.0;
+}
+double noise(double x, double y, double z) {
+    int i = (int)floor(x);
+    int j = (int)floor(y);
+    int k = (int)floor(z);
+    double u = x - i;
+    double v = y - j;
+    double w = z - k;
+    u = u * u * (3.0 - 2.0 * u);
+    v = v * v * (3.0 - 2.0 * v);
+    w = w * w * (3.0 - 2.0 * w);
+    double a = hash(i, j, k) * (1.0 - u) + hash(i + 1, j, k) * u;
+    double b = hash(i, j + 1, k) * (1.0 - u) + hash(i + 1, j + 1, k) * u;
+    double c = hash(i, j, k + 1) * (1.0 - u) + hash(i + 1, j, k + 1) * u;
+    double d = hash(i, j + 1, k + 1) * (1.0 - u) + hash(i + 1, j + 1, k + 1) * u;
+    return (a * (1.0 - v) + b * v) * (1.0 - w) + (c * (1.0 - v) + d * v) * w;
+}
+// The disk is not flat: it is bent like a saddle, more the further out.
+double warp(double x, double z) {
+    double r = sqrt(x * x + z * z) + 0.001;
+    double bend = smooth(3.0, 12.0, r);
+    return bend * (1.9 * x * z / (r * r) + 0.5 * x / r);
+}
+// Colour and opacity of the disk at a point: out[0..2] light, out[3] how much it hides.
+void disk(double x, double z, double dx, double dy, double dz, double time, double fine, double *out) {
+    double r = sqrt(x * x + z * z);
+    double th = angle(z, x);
+    double turn = th - time * 1.5 / (r * sqrt(r));
+    double cx = cwave(turn);
+    double cz = wave(turn);
+    double n1 = noise(cx * 2.2 + 7.0, cz * 2.2, r * 1.1);
+    double n2 = noise(cx * 6.0, cz * 6.0 + 3.0, r * 4.5 + n1 * 2.0);
+    double n3 = noise(cx * 14.0, cz * 14.0, r * 13.0 + n1 * 4.0);
+    double detail = n2 * 0.65 + 0.35 * (n3 * fine + 0.5 * (1.0 - fine));
+    double arm = 0.5 + 0.5 * wave(3.0 * th + 7.5 * sqrt(r) - time * 0.55 + n1 * 2.5);
+    double dens = (0.12 + 1.5 * arm * arm) * (0.25 + 1.9 * detail * detail);
+    dens = dens * smooth(INNER, INNER + 0.5, r) * (1.0 - smooth(8.0, OUTER, r + n1 * 2.0));
+    // the near side moves toward us and is brighter and bluer
+    double v = sqrt(0.5 / (r - 1.0));
+    double toward = -(-wave(th) * dx + cwave(th) * dz) * v;
+    double g = sqrt(1.0 - v * v) / (1.0 - toward) * sqrt(1.0 - 1.0 / r);
+    double boost = g * g * sqrt(g);
+    double t = clamp01((r - INNER) / 7.5);
+    double cr = 0.0;
+    double cg = 0.0;
+    double cb = 0.0;
+    double hot = 1.0 - smooth(0.0, 0.22, t);
+    double mid = smooth(0.05, 0.25, t) * (1.0 - smooth(0.35, 0.65, t));
+    double far = smooth(0.4, 0.75, t);
+    double gold = smooth(0.0, 0.12, t) * (1.0 - smooth(0.14, 0.34, t));
+    cr = hot * 1.0 + gold * 1.0 + mid * 0.03 + far * 0.30;
+    cg = hot * 0.86 + gold * 0.46 + mid * 0.55 + far * 0.05;
+    cb = hot * 0.72 + gold * 0.22 + mid * 0.62 + far * 0.75;
+    double blue = clamp01((g - 0.95) * 1.1);
+    cr = cr * (1.0 - 0.45 * blue);
+    cb = cb + blue * 0.30;
+    double e = dens * boost * 2.7 / (1.0 + 0.25 * boost)  * 1.25 / (1.0 + 0.16 * (r - INNER) * (r - INNER));
+    out[0] = cr * e;
+    out[1] = cg * e;
+    out[2] = cb * e;
+    double seen = fabs(dy) + 0.12;
+    out[3] = clamp01(dens * 0.62 / (0.5 + seen));
+}
+void sky(double x, double y, double z, double px, double *out) {
+    double neb = noise(x * 2.5 + 11.0, y * 2.5, z * 2.5) * 0.6 + noise(x * 7.0, y * 7.0 + 5.0, z * 7.0) * 0.4;
+    double band = 1.0 - smooth(0.0, 0.55, fabs(y * 0.9 + x * 0.35));
+    double m = smooth(0.45, 0.85, neb) * (0.25 + band);
+    out[0] = 0.004 + 0.030 * m;
+    out[1] = 0.004 + 0.008 * m;
+    out[2] = 0.010 + 0.052 * m;
+    for (int layer = 0; layer < 2; layer++) {
+        double s = layer == 0 ? 130.0 : 340.0;
+        int i = (int)floor(x * s);
+        int j = (int)floor(y * s);
+        int k = (int)floor(z * s);
+        double h = hash(i, j, k + layer * 977);
+        if (h > 0.985) {
+            double ex = x * s - i - 0.3 - 0.4 * hash(i, k, j);
+            double ey = y * s - j - 0.3 - 0.4 * hash(j, i, k);
+            double ez = z * s - k - 0.3 - 0.4 * hash(k, j, i);
+            double size = px * s * 0.9;
+            if (size < 0.09) size = 0.09;
+            double d = (ex * ex + ey * ey + ez * ez) / (size * size);
+            double b = (h - 0.985) / 0.015;
+            double light = b * b * b * (layer == 0 ? 3.2 : 1.1) / (1.0 + d * d);
+            double warm = hash(k, i, j);
+            out[0] += light * (0.7 + 0.5 * warm);
+            out[1] += light * 0.85;
+            out[2] += light * (1.25 - 0.5 * warm);
+        }
+    }
+}
+void trace(double ox, double oy, double oz, double dx, double dy, double dz, double time, double px, double *col) {
+    double x = ox;
+    double y = oy;
+    double z = oz;
+    double hx = y * dz - z * dy;
+    double hy = z * dx - x * dz;
+    double hz = x * dy - y * dx;
+    double h2 = hx * hx + hy * hy + hz * hz;
+    double pass = 1.0;
+    double far = sqrt(x * x + y * y + z * z);
+    double side = y - warp(x, z);
+    double travelled = 0.0;
+    double out[4] = {0};
+    col[0] = 0.0;
+    col[1] = 0.0;
+    col[2] = 0.0;
+    int fell = 0;
+    int crossed = 0;
+    double low = 100.0;
+    int ran_out = 1;
+    for (int n = 0; n < 700; n++) {
+        double r2 = x * x + y * y + z * z;
+        double r = sqrt(r2);
+        if (r < low) low = r;
+        if (r < 1.02) { fell = 1; ran_out = 0; break; }
+        if (r > far + 6.0 && x * dx + y * dy + z * dz > 0.0) { ran_out = 0; break; }
+        double dt = 0.09 * (r - 0.85);
+        if (dt > 2.5) dt = 2.5;
+        if (r < OUTER + 3.0) {
+            double gap = 0.035 + 0.45 * fabs(side);
+            if (dt > gap) dt = gap;
+        }
+        double k = -1.5 * h2 / (r2 * r2 * r);
+        dx += k * x * dt * 0.5;
+        dy += k * y * dt * 0.5;
+        dz += k * z * dt * 0.5;
+        double nx = x + dx * dt;
+        double ny = y + dy * dt;
+        double nz = z + dz * dt;
+        double q2 = nx * nx + ny * ny + nz * nz;
+        double k2 = -1.5 * h2 / (q2 * q2 * sqrt(q2));
+        dx += k2 * nx * dt * 0.5;
+        dy += k2 * ny * dt * 0.5;
+        dz += k2 * nz * dt * 0.5;
+        double next = ny - warp(nx, nz);
+        travelled += dt;
+        if (next * side < 0.0) {
+            double f = side / (side - next);
+            double cx = x + (nx - x) * f;
+            double cz = z + (nz - z) * f;
+            double rc = sqrt(cx * cx + cz * cz);
+            if (rc > INNER && rc < OUTER) {
+                double len = sqrt(dx * dx + dy * dy + dz * dz);
+                double fine = 1.0 - smooth(0.004, 0.02, px * travelled / (fabs(dy / len) + 0.15));
+                disk(cx, cz, dx / len, dy / len, dz / len, time, fine, out);
+                double dim = crossed == 0 ? 1.0 : (crossed == 1 ? 0.75 : 0.18);
+                crossed++;
+                // light that skimmed the hole makes a hair-thin circle: fade it out
+                dim *= smooth(1.6, 2.1, low);
+                col[0] += pass * out[0] * dim;
+                col[1] += pass * out[1] * dim;
+                col[2] += pass * out[2] * dim;
+                pass *= 1.0 - out[3];
+            }
+        }
+        // a faint violet glow of gas just above the disk, and the thin ring light near r = 1.5
+        double rr = sqrt(nx * nx + nz * nz);
+        if (rr > INNER && rr < OUTER) {
+            double haze = dt * 0.010 / ((1.0 + 14.0 * next * next) * (1.0 + 0.2 * (rr - INNER) * (rr - INNER)));
+            col[0] += pass * haze * 0.55;
+            col[1] += pass * haze * 0.30;
+            col[2] += pass * haze * 1.0;
+        }
+        side = next;
+        x = nx;
+        y = ny;
+        z = nz;
+        if (pass < 0.01) break;
+    }
+    if (fell == 0 && ran_out == 0 && pass > 0.01) {
+        double len = sqrt(dx * dx + dy * dy + dz * dz);
+        sky(dx / len, dy / len, dz / len, px, out);
+        double seen = pass * smooth(1.7, 2.3, low);
+        col[0] += seen * out[0];
+        col[1] += seen * out[1];
+        col[2] += seen * out[2];
+    }
+}
+// A 5 by 7 letter: seven rows of five bits.
+int letter(int c, int row) {
+    int a[7] = {14, 17, 17, 31, 17, 17, 17};
+    int k[7] = {17, 18, 20, 24, 20, 18, 17};
+    int s[7] = {15, 16, 16, 14, 1, 1, 30};
+    int h[7] = {17, 17, 17, 31, 17, 17, 17};
+    int nine[7] = {14, 17, 17, 15, 1, 2, 12};
+    int dash[7] = {0, 0, 0, 14, 0, 0, 0};
+    if (c == 0 || c == 4) return a[row];
+    if (c == 1) return k[row];
+    if (c == 2) return s[row];
+    if (c == 3) return h[row];
+    if (c == 5) return dash[row];
+    return nine[row];
+}
+// ensures: result >= 0 && result <= 255
+int byte_of(double v) {
+    int b = (int)(v * 255.0);
+    return b < 0 ? 0 : (b > 255 ? 255 : b);
+}
+double film_curve(double x) {
+    double y = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+    return sqrt(clamp01(y));
+}
+int main(int argc, char **argv) {
+    int first = atoi(argv[1]);
+    int last = atoi(argv[2]);
+    int step = atoi(argv[3]);
+    int w = atoi(argv[4]);
+    int h = atoi(argv[5]);
+    int sw = w / 4;
+    int sh = h / 4;
+    double *img = calloc(w * h * 3, sizeof(double));
+    double *glow = calloc(sw * sh * 3, sizeof(double));
+    double *tmp = calloc(sw * sh * 3, sizeof(double));
+    double col[3] = {0};
+    for (int frame = first; frame <= last; frame += step) {
+        double time = frame / 24.0;
+        double t01 = clamp01(time / 40.0);
+        double u = 0.45 * t01 + 0.55 * ease(t01);
+        // one move: from far away to just above the disk
+        double dist = 32.0 * (1.0 - u) * (1.0 - u) + 14.0 * (1.0 - u) + 5.6;
+        double az = -0.9 + 1.8 * u;
+        double ox = dist * cwave(az);
+        double oz = dist * wave(az);
+        double lift = dist * 0.17 * (1.0 - u) + 0.62 * u;
+        double oy = warp(ox, oz) * u + lift;
+        // look at the hole; near the end, look a little past it along the disk
+        double tx = -ox / dist;
+        double tz = -oz / dist;
+        double ahead = 3.4 * smooth(0.55, 1.0, u);
+        double fx = tz * ahead - ox;
+        double fy = 0.20 * u - oy;
+        double fz = -tx * ahead - oz;
+        double fl = sqrt(fx * fx + fy * fy + fz * fz);
+        fx /= fl;
+        fy /= fl;
+        fz /= fl;
+        double roll = 0.20 - 0.30 * u;
+        double rx = -fz;
+        double rz = fx;
+        double rl = sqrt(rx * rx + rz * rz);
+        rx /= rl;
+        rz /= rl;
+        double ux = -rz * fy;
+        double uy = rz * fx - rx * fz;
+        double uz = rx * fy;
+        double cr = cwave(roll);
+        double sr = wave(roll);
+        double ax = rx * cr + ux * sr;
+        double ay = uy * sr;
+        double az2 = rz * cr + uz * sr;
+        double bx = ux * cr - rx * sr;
+        double by = uy * cr;
+        double bz = uz * cr - rz * sr;
+        double zoom = 0.62 + 0.26 * smooth(0.55, 1.0, u) - 0.20 * (1.0 - smooth(0.0, 0.45, u));
+        double px = 2.0 * zoom / w;
+        for (int j = 0; j < h; j++) {
+            for (int i = 0; i < w; i++) {
+                double sx = (i + 0.5 - w * 0.5) * px;
+                double sy = (h * 0.5 - j - 0.5) * px;
+                double dx = fx + ax * sx + bx * sy;
+                double dy = fy + ay * sx + by * sy;
+                double dz = fz + az2 * sx + bz * sy;
+                double l = sqrt(dx * dx + dy * dy + dz * dz);
+                trace(ox, oy, oz, dx / l, dy / l, dz / l, time, px, col);
+                // near the thin ring of light one ray is not enough: take four more
+                double mx = (oy * dz - oz * dy) / l;
+                double my = (oz * dx - ox * dz) / l;
+                double mz = (ox * dy - oy * dx) / l;
+                double miss = sqrt(mx * mx + my * my + mz * mz);
+                if (fabs(miss - 2.55) < 0.22 + 6.0 * px) {
+                    double sum0 = col[0];
+                    double sum1 = col[1];
+                    double sum2 = col[2];
+                    for (int k = 0; k < 4; k++) {
+                        double qx = dx + (ax * (k % 2 == 0 ? -0.3 : 0.3) + bx * (k < 2 ? -0.3 : 0.3)) * px;
+                        double qy = dy + (ay * (k % 2 == 0 ? -0.3 : 0.3) + by * (k < 2 ? -0.3 : 0.3)) * px;
+                        double qz = dz + (az2 * (k % 2 == 0 ? -0.3 : 0.3) + bz * (k < 2 ? -0.3 : 0.3)) * px;
+                        double ql = sqrt(qx * qx + qy * qy + qz * qz);
+                        trace(ox, oy, oz, qx / ql, qy / ql, qz / ql, time, px * 2.0, col);
+                        sum0 += col[0];
+                        sum1 += col[1];
+                        sum2 += col[2];
+                    }
+                    col[0] = sum0 / 5.0;
+                    col[1] = sum1 / 5.0;
+                    col[2] = sum2 / 5.0;
+                }
+                int p = (j * w + i) * 3;
+                img[p] = col[0];
+                img[p + 1] = col[1];
+                img[p + 2] = col[2];
+            }
+        }
+        // glow: the bright parts, four times smaller, blurred
+        for (int p = 0; p < sw * sh * 3; p++) glow[p] = 0.0;
+        for (int j = 0; j < sh * 4; j++) {
+            for (int i = 0; i < sw * 4; i++) {
+                int p = (j * w + i) * 3;
+                int q = ((j / 4) * sw + i / 4) * 3;
+                for (int c = 0; c < 3; c++) {
+                    double v = img[p + c] - 0.55;
+                    if (v > 0.0) glow[q + c] += (v > 6.0 ? 6.0 : v) / 16.0;
+                }
+            }
+        }
+        for (int round = 0; round < 3; round++) {
+            int reach = sw / (160 >> round) + 1;
+            for (int dir = 0; dir < 2; dir++) {
+                int len = dir == 0 ? sw : sh;
+                int lines = dir == 0 ? sh : sw;
+                int hop = dir == 0 ? 3 : sw * 3;
+                int jump = dir == 0 ? sw * 3 : 3;
+                for (int a = 0; a < lines; a++) {
+                    for (int c = 0; c < 3; c++) {
+                        int base = a * jump + c;
+                        double sum = 0.0;
+                        for (int b = -reach; b <= reach; b++) sum += glow[base + (b < 0 ? 0 : (b >= len ? len - 1 : b)) * hop];
+                        for (int b = 0; b < len; b++) {
+                            tmp[base + b * hop] = sum / (2 * reach + 1);
+                            int in = b + reach + 1;
+                            int gone = b - reach;
+                            sum += glow[base + (in >= len ? len - 1 : in) * hop] - glow[base + (gone < 0 ? 0 : gone) * hop];
+                        }
+                    }
+                }
+                for (int p = 0; p < sw * sh * 3; p++) glow[p] = tmp[p];
+            }
+        }
+        double fade = smooth(0.0, 2.5, time) * (1.0 - smooth(37.8, 40.0, time));
+        double title = smooth(2.0, 3.5, time) * (1.0 - smooth(7.0, 8.5, time));
+        int cell = w / 320;
+        if (cell < 1) cell = 1;
+        int left = w / 2 - cell * 52 / 2;
+        int top = h - cell * 24;
+        printf("P6\n%d %d\n255\n", w, h);
+        for (int j = 0; j < h; j++) {
+            double gy = clamp01((j - 1.5) / 4.0 / (sh - 1)) * (sh - 1);
+            int y0 = (int)gy;
+            int y1 = y0 + 1 < sh ? y0 + 1 : y0;
+            double wy = gy - y0;
+            for (int i = 0; i < w; i++) {
+                double gx = (i - 1.5) / 4.0;
+                if (gx < 0.0) gx = 0.0;
+                if (gx > sw - 1) gx = sw - 1;
+                int x0 = (int)gx;
+                int x1 = x0 + 1 < sw ? x0 + 1 : x0;
+                double wx = gx - x0;
+                double vx = (i - w * 0.5) / (w * 0.5);
+                double vy = (j - h * 0.5) / (w * 0.5);
+                double vig = 1.0 - 0.28 * (vx * vx + vy * vy);
+                double grain = (hash(i, j, frame) - 0.5) * 0.022;
+                int lit = 0;
+                if (title > 0.0 && j >= top && j < top + 7 * cell && i >= left) {
+                    int col_at = (i - left) / cell;
+                    int which = col_at / 8;
+                    int bit = col_at % 8;
+                    if (which < 7 && bit < 5 && ((letter(which, (j - top) / cell) >> (4 - bit)) & 1) == 1) lit = 1;
+                }
+                for (int c = 0; c < 3; c++) {
+                    double g = glow[(y0 * sw + x0) * 3 + c] * (1.0 - wx) * (1.0 - wy) + glow[(y0 * sw + x1) * 3 + c] * wx * (1.0 - wy)
+                             + glow[(y1 * sw + x0) * 3 + c] * (1.0 - wx) * wy + glow[(y1 * sw + x1) * 3 + c] * wx * wy;
+                    double v = film_curve((img[(j * w + i) * 3 + c] + g * (0.75 - 0.35 * u)) * vig * (1.0 - 0.55 * u)) * fade + grain * fade;
+                    if (lit == 1) v = v * (1.0 - title) + 0.86 * title;
+                    putchar(byte_of(v));
+                }
+            }
+        }
+    }
+    free(img);
+    free(glow);
+    free(tmp);
+    return 0;
+}
