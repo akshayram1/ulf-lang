@@ -175,6 +175,8 @@ for (const [tag, href] of links) {
   if (/ download/.test(tag)) assert.match(href, /\.(tar\.gz|zip|json)$/)
 }
 assert.match(page, /<dialog id="code-view"/)
+const flow = page.slice(page.indexOf('id="how"'), page.indexOf('id="film"'))
+for (const word of ['Python', 'JavaScript', 'C#', 'Java', 'Z3', 'Blood', 'broken rule stops the build', 'trusted, not proved']) assert.ok(flow.includes(word), word)
 const player = page.match(/<iframe [^>]+>/)[0]
 assert.match(player, /src="https:\/\/www\.youtube-nocookie\.com\/embed\/LVLzQBJHx-4\?rel=0"/)
 assert.match(player, /loading="lazy"/)

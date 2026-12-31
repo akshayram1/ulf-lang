@@ -6,7 +6,7 @@
   "rules_compared": false,
   "problems": [
     {
-      "line": 644,
+      "line": 671,
       "severity": "warning",
       "code": "may_stop_unproven",
       "function": "main code",
@@ -123,7 +123,7 @@
       "classification": "native, proved"
     },
     {
-      "name": "video",
+      "name": "how_it_works",
       "line": 264,
       "status": "proved",
       "ends": true,
@@ -132,8 +132,17 @@
       "classification": "native, proved"
     },
     {
+      "name": "video",
+      "line": 291,
+      "status": "proved",
+      "ends": true,
+      "answer": "no rule",
+      "depends_on": [],
+      "classification": "native, proved"
+    },
+    {
       "name": "benchmark",
-      "line": 284,
+      "line": 311,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -142,7 +151,7 @@
     },
     {
       "name": "verification",
-      "line": 302,
+      "line": 329,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -151,7 +160,7 @@
     },
     {
       "name": "apps",
-      "line": 375,
+      "line": 402,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -160,7 +169,7 @@
     },
     {
       "name": "more_python",
-      "line": 431,
+      "line": 458,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -169,7 +178,7 @@
     },
     {
       "name": "toolkit",
-      "line": 482,
+      "line": 509,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -178,7 +187,7 @@
     },
     {
       "name": "tic_tac_toe",
-      "line": 515,
+      "line": 542,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -187,7 +196,7 @@
     },
     {
       "name": "guide",
-      "line": 530,
+      "line": 557,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -196,7 +205,7 @@
     },
     {
       "name": "footer",
-      "line": 597,
+      "line": 624,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -205,7 +214,7 @@
     },
     {
       "name": "page",
-      "line": 641,
+      "line": 668,
       "status": "proved",
       "ends": true,
       "answer": "no rule",
@@ -292,78 +301,85 @@
       "why": {}
     },
     {
-      "name": "video",
+      "name": "how_it_works",
       "line": 264,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
+      "name": "video",
+      "line": 291,
+      "touches": [],
+      "allowed": null,
+      "why": {}
+    },
+    {
       "name": "benchmark",
-      "line": 284,
+      "line": 311,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "verification",
-      "line": 302,
+      "line": 329,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "apps",
-      "line": 375,
+      "line": 402,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "more_python",
-      "line": 431,
+      "line": 458,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "toolkit",
-      "line": 482,
+      "line": 509,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "tic_tac_toe",
-      "line": 515,
+      "line": 542,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "guide",
-      "line": 530,
+      "line": 557,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "footer",
-      "line": 597,
+      "line": 624,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "page",
-      "line": 641,
+      "line": 668,
       "touches": [],
       "allowed": null,
       "why": {}
     },
     {
       "name": "main code",
-      "line": 644,
+      "line": 671,
       "touches": [
         "arguments",
         "print"
@@ -372,13 +388,13 @@
       "why": {
         "arguments": [
           {
-            "line": 644,
+            "line": 671,
             "in": "main code"
           }
         ],
         "print": [
           {
-            "line": 644,
+            "line": 671,
             "in": "main code"
           }
         ]

@@ -261,6 +261,33 @@ def playground() -> str:
     </div>
   </section>"""
 
+def how_it_works() -> str:
+    return """<section class="wrap chapter" id="how">
+    <h2>How it works</h2>
+    <div class="flow">
+      <div class="node flow-app">
+        <h3>app.ulf</h3>
+        <ul><li>Python</li><li>JavaScript</li><li>C</li><li>C#</li><li>Java</li></ul>
+        <p>+ your rules, as comments</p>
+      </div>
+      <i class="arrow to-core" aria-hidden="true"></i>
+      <div class="node flow-core"><h3>One typed core</h3><p>Every language becomes the same checked form.</p></div>
+      <i class="arrow to-prove" aria-hidden="true"></i>
+      <div class="node flow-prove">
+        <h3>Prove <span>with Z3</span></h3>
+        <p>Checks your rules for every allowed input.</p>
+        <ul class="chips"><li class="yes">proved</li><li class="no">broken</li><li>not proved</li></ul>
+      </div>
+      <p class="flow-stop"><i class="arrow" aria-hidden="true"></i>A broken rule stops the build</p>
+      <i class="arrow to-build" aria-hidden="true"></i>
+      <div class="node flow-build">
+        <h3>Build <span>with Blood and Clang</span></h3>
+        <p>numpy and npm packages join here. They are trusted, not proved.</p>
+        <ul class="chips"><li>native app</li><li>library</li><li>web page</li></ul>
+      </div>
+    </div>
+  </section>"""
+
 def video() -> str:
     return """<section class="wrap chapter" id="film">
     <div>
@@ -639,7 +666,7 @@ def footer() -> str:
 </html>"""
 
 def page(url: str, css: str, js: str, data: str, panels: str) -> str:
-    return header(url, css, js, data, panels) + hero() + benchmark() + playground() + video() + verification() + apps() + more_python() + toolkit() + tic_tac_toe() + guide() + footer()
+    return header(url, css, js, data, panels) + hero() + benchmark() + playground() + how_it_works() + video() + verification() + apps() + more_python() + toolkit() + tic_tac_toe() + guide() + footer()
 
 print(page(sys.argv[1] if len(sys.argv) > 1 else "",
            "?v=" + sys.argv[2] if len(sys.argv) > 2 else "",
