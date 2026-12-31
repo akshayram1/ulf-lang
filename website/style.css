@@ -400,7 +400,7 @@ footer button {color:var(--muted)}
 #moments {display:grid;grid-template-columns:auto auto;justify-items:start;justify-content:space-between;gap:6px 10px}
 #moments button {text-align:left}
 #moments [aria-current="time"] {color:var(--on-blue);background:var(--blue);box-shadow:4px 0 var(--blue),-4px 0 var(--blue);text-decoration:none}
-#film iframe {display:block;width:100%;height:auto;aspect-ratio:16/9;border:0}
+#film iframe,#black-hole iframe {display:block;width:100%;height:auto;aspect-ratio:16/9;border:0}
 .pair>b {padding-top:0;align-self:start;margin-top:10px}
 .pair>b small {display:block;color:var(--dim);font-size:12px;font-weight:400}
 .copybox code {min-width:0}
@@ -477,3 +477,6 @@ details p {margin:28px 0}
   .tool+.tool {margin-top:64px;padding-top:64px}
   .intro {margin-bottom:36px}
 }
+
+/* The black hole film, last on the page */
+#black-hole iframe {margin-top:32px}
